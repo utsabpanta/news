@@ -10,11 +10,15 @@ export function groupsOf(story, outlets) {
 
 const overlap = (a, b) => { const n = a.filter((w) => b.includes(w)).length; return n / (a.length + b.length - n || 1); };
 
+const figures = (t) => [...new Set(t.match(/\d[\d,.]*\d|\d/g) ?? [])].sort().join(' ');
+// "Kills 2" and "kills 5" are two reports, however alike the words are.
+const clash = (a, b) => { const [x, y] = [figures(a), figures(b)]; return Boolean(x && y && x !== y); };
+
 // Two outlets often run the same agency report. That is one headline, not news twice.
 export function rows(items) {
   const out = [];
   for (const i of items) {
-    const twin = out.find((r) => r.t === i.t || overlap(r.k, i.k) >= 0.5);
+    const twin = out.find((r) => r.t === i.t || (overlap(r.k, i.k) >= 0.5 && !clash(r.t, i.t)));
     if (twin) { if (twin.o !== i.o && !twin.also.some((a) => a.o === i.o)) twin.also.push({ o: i.o, u: i.u }); } else out.push({ ...i, also: [] });
   }
   return out;

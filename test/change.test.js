@@ -27,3 +27,10 @@ test('reports the latest change only when a count moved', () => {
   assert.deepEqual(moved([at('19 dead', 'a'), at('Flood grows', 'b'), at('Death toll rises to 23', 'c')]), { unit: 'dead', from: 19, to: 23, id: 'c' });
   assert.equal(moved([at('19 dead', 'a'), at('19 killed', 'b')]), null);
 });
+
+test('two events with their own counts are not one count that changed', () => {
+  const at = (t, id) => ({ t, id });
+  assert.equal(moved([at('Russian attack kills 2 as Moscow, Kyiv trade accusations', 'a'), at('Russian strikes kill at least 5 in Ukraine', 'b')]), null);
+  assert.equal(moved([at('Stampede in Nigeria leaves at least 19 dead', 'a'), at('20 women killed in second Nigeria stampede', 'b')]), null);
+  assert.equal(moved([at('Death toll rises to 27', 'a'), at('Bomb kills 10 people', 'b')]), null);
+});

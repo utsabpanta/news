@@ -29,13 +29,16 @@ export function counts(title) {
   return found;
 }
 
-/** The latest count that differs from an earlier one, or null. Items run oldest to newest. */
+// Two attacks in one war each have their own count, so only a headline that says a total grew counts as a change.
+const GREW = /\b(tolls?|rise[sn]?|rose|climb(s|ed)?|jump(s|ed)?|surpass(es|ed)?|tops|topped|grow[sn]?|grew|reach(es|ed)?|more bodies|now)\b/i;
+
+/** The latest total that grew past an earlier one, or null. Items run oldest to newest. */
 export function moved(items) {
   let out = null;
   const last = {};
   for (const i of items) {
     for (const [unit, n] of Object.entries(counts(i.t))) {
-      if (last[unit] !== undefined && last[unit] !== n) out = { unit, from: last[unit], to: n, id: i.id };
+      if (last[unit] !== undefined && n > last[unit] && GREW.test(i.t)) out = { unit, from: last[unit], to: n, id: i.id };
       last[unit] = n;
     }
   }

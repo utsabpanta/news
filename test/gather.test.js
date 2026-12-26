@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { add, empty } from '../src/group.js';
 import { gather } from '../src/gather.js';
 import { report } from '../src/report.js';
-import { health, view } from '../src/view.js';
+import { health, rows, view } from '../src/view.js';
 
 const outlets = [
   { id: 'a', name: 'A News', hosts: ['a.example'], feeds: ['https://a.example/f'], rule: '', source: '' },
@@ -129,4 +129,11 @@ test('a headline on the removed list never shows', async () => {
   const state = empty();
   await gather(state, outlets, now, from({ 'https://a.example/f': answer(feed(['Zebra escapes Springfield zoo', 'https://a.example/1', D])) }));
   assert.equal(view(state, outlets, { name: 'X' }, ['https://a.example/1']).single.length, 0);
+});
+
+test('one report in two outlets is one line, unless the numbers differ', () => {
+  const it = (o, t, k) => ({ id: o + t, o, u: o + t, t, p: D, k: k.split(' ') });
+  const war = 'russia strike kill injure ukraine christmas';
+  assert.equal(rows([it('a', 'Russian strikes kill 2 in Ukraine', war), it('b', 'Russian strikes kill 2 across Ukraine', war)]).length, 1);
+  assert.equal(rows([it('a', 'Russian strikes kill 2 in Ukraine', war), it('b', 'Russian strikes kill at least 5 in Ukraine', war)]).length, 2);
 });

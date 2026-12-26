@@ -8,7 +8,7 @@ It has no accounts, no ads and no AI. Headlines link to the outlet that wrote th
 
 1. Once an hour, a GitHub Actions job reads the public feeds listed in `config/outlets.json`.
 2. `src/group.js` sorts headlines into stories by the uncommon words, word pairs and names they share. Local news from two US states stays apart unless it's the same report. The same agency report in two outlets counts as one line, not two.
-3. `src/change.js` compares each headline with earlier ones, so a reworded headline or a new count shows as a change.
+3. `src/change.js` compares each headline with earlier ones, so a reworded headline or a death toll that grew shows as a change.
 4. `src/build.js` writes a static page, and GitHub Pages serves it.
 
 The page has two views, all news and tech. A story counts as tech when a tech outlet or a tech feed has it.
