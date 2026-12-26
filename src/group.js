@@ -1,0 +1,191 @@
+// Puts headlines into stories by the words they share. Rare words count for more.
+import { createHash } from 'node:crypto';
+import { EVERYDAY, PLACE_NAMES, pairs, words } from './text.js';
+
+export const RULES = {
+  join: 0.12,        // how alike a headline and a story must be
+  merge: 0.24,       // how alike two stories must be to become one
+  strong: 3,         // how many telling words they must share
+  phrase: 0.08,      // enough likeness when they share a rare pair of words, like "red cross"
+  place: 0.08,       // enough likeness when they share a place that is rarely in the news
+  openHours: 72,     // a story takes new headlines this long after its last one
+  keepDays: 14,      // headlines older than this are dropped
+  quietDays: 7,      // stories with nothing new for this long are dropped
+};
+
+const HOUR = 3600e3;
+export const idOf = (s) => createHash('sha256').update(s).digest('hex').slice(0, 10);
+
+export const empty = () => ({ version: 1, updated: null, docs: 0, df: {}, stories: [], outlets: {}, runs: [] });
+
+const weight = (state, w) => Math.log((state.docs + 60) / ((state.df[w] ?? 0) + 1));
+
+function vector(state, item) {
+  const v = new Map();
+  const title = new Set(item.k);
+  for (const w of item.k) v.set(w, 2 * weight(state, w));
+  for (const w of pairs(item.k)) v.set(w, 1.2 * weight(state, w));
+  for (const w of item.x ?? []) if (!title.has(w)) v.set(w, 0.7 * weight(state, w));
+  return v;
+}
+const size = (v) => Math.sqrt([...v.values()].reduce((a, b) => a + b * b, 0)) || 1;
+const alike = (a, b) => {
+  let d = 0;
+  for (const [w, x] of a) if (b.has(w)) d += x * b.get(w);
+  return d / (size(a) * size(b));
+};
+
+const count = (state, item, by) => {
+  for (const w of new Set([...item.k, ...(item.x ?? []), ...pairs(item.k)])) state.df[w] = (state.df[w] ?? 0) + by;
+  state.docs += by;
+};
+const lastOf = (st) => Math.max(...st.items.map((i) => +new Date(i.p)));
+// A word is telling when few stories use it, however many headlines one big story has.
+function spread(state) {
+  const by = new Map();
+  const note = (st, it) => { for (const w of [...it.k, ...(it.x ?? []), ...pairs(it.k)]) (by.get(w) ?? by.set(w, new Set()).get(w)).add(st.id); };
+  for (const st of state.stories) for (const it of st.items) note(st, it);
+  const limit = () => Math.max(4, state.stories.length * 0.02);
+  return {
+    note,
+    // Only stories that share a telling word can match, which keeps a big day quick.
+    near: (ws) => new Set(ws.flatMap((w) => [...(by.get(w) ?? [])])),
+    each: () => by.entries(),
+    rare: (w) => !EVERYDAY.has(w) && (by.get(w)?.size ?? 0) <= limit(),
+    seldom: (w) => (by.get(w)?.size ?? 0) <= Math.max(4, state.stories.length * 0.01),
+    unique: (w) => !w.split(' ').some((p) => EVERYDAY.has(p)) && (by.get(w)?.size ?? 0) <= 2,
+  };
+}
+
+function middle(state, story) {
+  const sum = new Map();
+  const recent = story.items.slice(-12);
+  for (const it of recent) for (const [w, x] of vector(state, it)) sum.set(w, (sum.get(w) ?? 0) + x / recent.length);
+  return sum;
+}
+
+function score(state, story, v, telling) {
+  let best = 0;
+  let shared = 0;
+  for (const it of story.items.slice(-12)) {
+    const s = alike(v, vector(state, it));
+    if (s > best) best = s;
+    const n = telling.filter((w) => it.k.includes(w) || it.x?.includes(w)).length;
+    if (n > shared) shared = n;
+  }
+  // Close to one headline is not enough: the story as a whole has to agree.
+  return { s: 0.5 * best + 0.5 * alike(v, middle(state, story)), shared };
+}
+
+// "Marines sent to Cuba" and "Warship headed for Cuba": one rare place in a title, plus something else in common.
+function samePlace(a, b, spots, telling) {
+  const [all, other] = [[...a.k, ...(a.x ?? [])], new Set([...b.k, ...(b.x ?? [])])];
+  const spot = spots.find((w) => other.has(w) && (a.k.includes(w) || b.k.includes(w)));
+  if (!spot) return false;
+  const both = all.filter((w) => other.has(w) && !PLACE_NAMES.has(w));
+  return both.length >= 2 || both.some((w) => telling.includes(w));
+}
+
+/** Adds headlines in the order they were first seen. Returns how many were new. */
+export function add(state, entries, seenAt, rules = RULES) {
+  const byUrl = new Map();
+  for (const st of state.stories) for (const it of st.items) byUrl.set(it.u, it);
+  let fresh = 0;
+  let reworded = 0;
+  const use = spread(state);
+  const cutoff = +seenAt - rules.keepDays * 24 * HOUR;
+
+  for (const e of [...entries].sort((a, b) => a.published.localeCompare(b.published))) {
+    const old = byUrl.get(e.url);
+    if (old) {
+      if (old.t !== e.title && !(old.was ?? []).some((p) => p.t === e.title)) {
+        (old.was ??= []).push({ t: old.t, until: seenAt.toISOString() });
+        old.t = e.title;
+        reworded++;
+      }
+      continue;
+    }
+    if (+new Date(e.published) < cutoff) continue;
+
+    const k = words(e.title);
+    const x = words(e.summary).filter((w) => !k.includes(w)).slice(0, 14);
+    const item = { id: idOf(e.url), o: e.outlet, u: e.url, t: e.title, p: e.published, s: seenAt.toISOString(), k, x };
+    const v = vector(state, item);
+    const telling = [...k, ...x].filter((w) => use.rare(w));
+    const phrases = pairs(k).filter((w) => use.unique(w));
+
+    const spots = [...k, ...x].filter((w) => PLACE_NAMES.has(w) && use.seldom(w));
+
+    let home = null;
+    let top = 0;
+    const near = use.near([...telling, ...phrases, ...spots]);
+    for (const st of state.stories) {
+      if (!near.has(st.id) && !st.items.some((i) => i.t === item.t)) continue;
+      if (Math.abs(+new Date(e.published) - lastOf(st)) > rules.openHours * HOUR) continue;
+      const { s, shared } = score(state, st, v, telling);
+      const same = st.items.some((i) => i.t === item.t);
+      const phrase = s >= rules.phrase && phrases.some((w) => st.items.some((i) => pairs(i.k).includes(w)));
+      const place = s >= rules.place && st.items.some((i) => samePlace(item, i, spots, telling));
+      if (same || (((s >= rules.join && shared >= rules.strong) || phrase || place) && s > top)) { home = st; top = same ? 2 : s; }
+      if (same) break;
+    }
+    if (home) home.items.push(item);
+    else state.stories.push(home = { id: item.id, items: [item] });
+    use.note(home, item);
+
+    byUrl.set(e.url, item);
+    count(state, item, 1);
+    fresh++;
+  }
+  prune(state, seenAt, rules);
+  if (fresh) join(state, rules);
+  return { fresh, reworded };
+}
+
+export function prune(state, now, rules = RULES) {
+  const old = +now - rules.keepDays * 24 * HOUR;
+  const quiet = +now - rules.quietDays * 24 * HOUR;
+  for (const st of state.stories) st.items = st.items.filter((i) => +new Date(i.p) >= old);
+  state.stories = state.stories.filter((st) => st.items.length && lastOf(st) >= quiet);
+  // Keep word counts in step with what's still here, so they can't grow for ever.
+  state.docs = 0;
+  state.df = {};
+  for (const st of state.stories) for (const i of st.items) count(state, i, 1);
+}
+
+// Two stories can turn out to be one once more headlines are in. The older one keeps its name.
+export function join(state, rules = RULES) {
+  for (let again = true; again;) {
+    again = false;
+    const use = spread(state);
+    const byId = new Map(state.stories.map((st) => [st.id, st]));
+    const shared = new Map();
+    for (const [w, ids] of use.each()) {
+      if (w.includes(' ') || ids.size < 2 || !use.rare(w)) continue;
+      const list = [...ids];
+      list.forEach((a, i) => list.slice(i + 1).forEach((b) => {
+        const key = a < b ? `${a} ${b}` : `${b} ${a}`;
+        shared.set(key, (shared.get(key) ?? 0) + 1);
+      }));
+    }
+    const mids = new Map();
+    const mid = (st) => mids.get(st.id) ?? mids.set(st.id, middle(state, st)).get(st.id);
+    const matches = [];
+    for (const [key, n] of shared) {
+      if (n < rules.strong) continue;
+      const [a, b] = key.split(' ').map((id) => byId.get(id));
+      if (Math.abs(lastOf(a) - lastOf(b)) > rules.openHours * HOUR * 1.5) continue;
+      const s = alike(mid(a), mid(b));
+      if (s >= rules.merge) matches.push({ s, a, b });
+    }
+    const used = new Set();
+    for (const { a, b } of matches.sort((x, y) => y.s - x.s)) {
+      if (used.has(a) || used.has(b)) continue;
+      used.add(a); used.add(b);
+      const [keep, gone] = state.stories.indexOf(a) < state.stories.indexOf(b) ? [a, b] : [b, a];
+      keep.items = [...keep.items, ...gone.items].sort((x, y) => x.p.localeCompare(y.p));
+      state.stories.splice(state.stories.indexOf(gone), 1);
+      again = true;
+    }
+  }
+}

@@ -1,0 +1,68 @@
+name: Gather news
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: gather
+  cancel-in-progress: false
+
+jobs:
+  gather:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      live: ${{ steps.site.outputs.live }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Get what was saved last time
+        run: |
+          code=0
+          git ls-remote --exit-code origin refs/heads/data > /dev/null || code=$?
+          case $code in
+            0) git fetch --depth 1 origin data && git worktree add data FETCH_HEAD ;;
+            2) mkdir data ;; # first run: nothing saved yet
+            *) echo 'Could not check for saved news, so stopping.'; exit 1 ;;
+          esac
+      - run: node src/gather.js data
+      - run: node src/report.js data > data/report.md
+      # The data branch holds one commit that is replaced each time, so the repo stays small.
+      - name: Save
+        run: |
+          mkdir /tmp/save && cp data/state.json data/report.md /tmp/save/
+          cd /tmp/save
+          git init -q -b data
+          git add .
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q -m 'Latest news'
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" push -q -f "https://github.com/$GITHUB_REPOSITORY" data
+        env:
+          TOKEN: ${{ github.token }}
+      - id: site
+        run: |
+          echo "live=$(node -p "require('./config/site.json').live")" >> "$GITHUB_OUTPUT"
+          node src/build.js data _site
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.site.outputs.live == 'true'
+
+  # Nothing goes public until "live" is true in config/site.json.
+  publish:
+    needs: gather
+    if: needs.gather.outputs.live == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - id: deployment
+        uses: actions/deploy-pages@v4

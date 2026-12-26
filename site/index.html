@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Still Developing</title>
+<meta name="description" content="Catch up on the news. See what's new in each story since you last looked, in the outlets' own headlines.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#stories">Skip to the stories</a>
+<header class="band top">
+  <div class="bar">
+    <p class="name" id="name">Still Developing</p>
+    <p class="fresh" id="fresh" role="status">Getting the news</p>
+  </div>
+  <h1 id="title">Catch up on the news</h1>
+  <p class="sub" id="sub">See what's new in each story since you last looked.</p>
+  <div class="since" id="since" role="group" aria-label="Show what's new since"></div>
+  <div class="lanes" id="lanes"></div>
+</header>
+
+<main>
+  <section class="band" id="stories" aria-label="Stories"></section>
+  <section class="band single" aria-labelledby="single-h">
+    <h2 id="single-h">One report so far</h2>
+    <p class="note">These become stories when something new comes out.</p>
+    <ul id="single"></ul>
+    <button id="more" type="button" hidden>Show more</button>
+  </section>
+  <section class="band how" aria-labelledby="how-h">
+    <div class="cols">
+      <div>
+        <h2 id="how-h">How it works</h2>
+        <p>Once an hour, a scheduled job reads the news feeds of the outlets listed here. It puts headlines about the same thing into one story by comparing their words, so it can get one wrong now and then.</p>
+        <p>You only see headlines, always in the outlet's own words, and each one links to the outlet. No AI writes or picks anything, there are no ads, and there's nothing to sign up for.</p>
+        <p>Where you stopped reading is kept in this browser and never sent anywhere.</p>
+      </div>
+      <div>
+        <h2>How it's running</h2>
+        <div id="health"></div>
+      </div>
+    </div>
+    <details>
+      <summary>Every outlet, and why it's here</summary>
+      <p class="note">Only outlets whose own rules allow headlines and links are included. That leaves out some big names.</p>
+      <div class="scroll"><table><thead><tr><th>Outlet</th><th>Status</th><th>What its rules say</th></tr></thead><tbody id="outlets"></tbody></table></div>
+    </details>
+  </section>
+</main>
+<footer class="band foot"><p>Headlines belong to their outlets.</p><p><a href="https://utsabpant.com">Made by Utsab Pant</a></p></footer>
+<noscript><p class="band">This page needs JavaScript to remember where you stopped.</p></noscript>
+<script src="app.js" type="module"></script>
+</body>
+</html>

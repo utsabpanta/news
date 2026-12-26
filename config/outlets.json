@@ -1,0 +1,650 @@
+[
+ {
+  "id": "abc",
+  "name": "ABC News",
+  "hosts": [
+   "abcnews.com",
+   "abcnews.go.com"
+  ],
+  "feeds": [
+   "https://feeds.abcnews.com/abcnews/topstories",
+   "https://feeds.abcnews.com/abcnews/usheadlines",
+   "https://feeds.abcnews.com/abcnews/internationalheadlines",
+   "https://feeds.abcnews.com/abcnews/politicsheadlines",
+   "https://feeds.abcnews.com/abcnews/moneyheadlines",
+   "https://feeds.abcnews.com/abcnews/healthheadlines",
+   "https://feeds.abcnews.com/abcnews/technologyheadlines"
+  ],
+  "rule": "Offers its headlines by feed for news aggregators.",
+  "source": "https://abcnews.go.com/Site/page/rss-feeds-3520115"
+ },
+ {
+  "id": "pbs",
+  "name": "PBS News",
+  "hosts": [
+   "pbs.org"
+  ],
+  "feeds": [
+   "https://www.pbs.org/newshour/feeds/rss/headlines",
+   "https://www.pbs.org/newshour/feeds/rss/politics"
+  ],
+  "rule": "Offers feeds with no conditions. Its terms bar commercial use.",
+  "source": "https://www.pbs.org/newshour/about/pbs-news-rss-feeds"
+ },
+ {
+  "id": "csm",
+  "name": "The Christian Science Monitor",
+  "hosts": [
+   "csmonitor.com"
+  ],
+  "feeds": [
+   "https://rss.csmonitor.com/feeds/all"
+  ],
+  "rule": "Offers feeds to noncommercial sites that link to its stories.",
+  "source": "https://www.csmonitor.com/About/RSS"
+ },
+ {
+  "id": "dn",
+  "name": "Democracy Now!",
+  "hosts": [
+   "democracynow.org"
+  ],
+  "feeds": [
+   "https://www.democracynow.org/democracynow.rss"
+  ],
+  "rule": "Creative Commons BY-NC-ND 3.0.",
+  "source": "https://www.democracynow.org/podcasting"
+ },
+ {
+  "id": "rferl",
+  "name": "Radio Free Europe/Radio Liberty",
+  "hosts": [
+   "rferl.org"
+  ],
+  "feeds": [
+   "https://www.rferl.org/api/zbqiml-vomx-tpeqkmy"
+  ],
+  "rule": "Welcomes reuse of its text. No sale and no ads.",
+  "source": "https://about.rferl.org/use-our-content"
+ },
+ {
+  "id": "ds",
+  "name": "The Daily Signal",
+  "hosts": [
+   "dailysignal.com"
+  ],
+  "feeds": [
+   "https://www.dailysignal.com/feed/"
+  ],
+  "rule": "Allows direct links for educational and journalistic purposes.",
+  "source": "https://dailysignal.com/copyright-information/"
+ },
+ {
+  "id": "gv",
+  "name": "Global Voices",
+  "hosts": [
+   "globalvoices.org"
+  ],
+  "feeds": [
+   "https://globalvoices.org/feed/"
+  ],
+  "rule": "Creative Commons BY 3.0.",
+  "source": "https://globalvoices.org/about/global-voices-attribution-policy/"
+ },
+ {
+  "id": "kff",
+  "name": "KFF Health News",
+  "hosts": [
+   "kffhealthnews.org"
+  ],
+  "feeds": [
+   "https://kffhealthnews.org/feed/"
+  ],
+  "rule": "Creative Commons BY-NC-ND 4.0, and invites sites to take in its feeds.",
+  "source": "https://kffhealthnews.org/syndication/"
+ },
+ {
+  "id": "tc",
+  "name": "TechCrunch",
+  "hosts": [
+   "techcrunch.com"
+  ],
+  "feeds": [
+   "https://techcrunch.com/feed/"
+  ],
+  "rule": "Allows showing its feed unchanged, with credit and a link and no ads.",
+  "source": "https://techcrunch.com/rss-terms-of-use"
+ },
+ {
+  "id": "calmatters",
+  "name": "CalMatters",
+  "hosts": [
+   "calmatters.org"
+  ],
+  "feeds": [
+   "https://calmatters.org/feed/"
+  ],
+  "rule": "Free to republish, headline unchanged.",
+  "source": "https://calmatters.org/about/republish/"
+ },
+ {
+  "id": "stateline",
+  "name": "Stateline",
+  "group": "states-newsroom",
+  "hosts": [
+   "stateline.org"
+  ],
+  "feeds": [
+   "https://stateline.org/feed/localFeed/"
+  ],
+  "rule": "Creative Commons BY-NC-ND 4.0.",
+  "source": "https://stateline.org/republishing-guidelines"
+ },
+ {
+  "id": "alabamareflector",
+  "name": "Alabama Reflector",
+  "group": "states-newsroom",
+  "hosts": [
+   "alabamareflector.com"
+  ],
+  "feeds": [
+   "https://alabamareflector.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "alaskabeacon",
+  "name": "Alaska Beacon",
+  "group": "states-newsroom",
+  "hosts": [
+   "alaskabeacon.com"
+  ],
+  "feeds": [
+   "https://alaskabeacon.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "azmirror",
+  "name": "Arizona Mirror",
+  "group": "states-newsroom",
+  "hosts": [
+   "azmirror.com"
+  ],
+  "feeds": [
+   "https://azmirror.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "arkansasadvocate",
+  "name": "Arkansas Advocate",
+  "group": "states-newsroom",
+  "hosts": [
+   "arkansasadvocate.com"
+  ],
+  "feeds": [
+   "https://arkansasadvocate.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "coloradonewsline",
+  "name": "Colorado Newsline",
+  "group": "states-newsroom",
+  "hosts": [
+   "coloradonewsline.com"
+  ],
+  "feeds": [
+   "https://coloradonewsline.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "floridaphoenix",
+  "name": "Florida Phoenix",
+  "group": "states-newsroom",
+  "hosts": [
+   "floridaphoenix.com"
+  ],
+  "feeds": [
+   "https://floridaphoenix.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "georgiarecorder",
+  "name": "Georgia Recorder",
+  "group": "states-newsroom",
+  "hosts": [
+   "georgiarecorder.com"
+  ],
+  "feeds": [
+   "https://georgiarecorder.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "idahocapitalsun",
+  "name": "Idaho Capital Sun",
+  "group": "states-newsroom",
+  "hosts": [
+   "idahocapitalsun.com"
+  ],
+  "feeds": [
+   "https://idahocapitalsun.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "indianacapitalchronicle",
+  "name": "Indiana Capital Chronicle",
+  "group": "states-newsroom",
+  "hosts": [
+   "indianacapitalchronicle.com"
+  ],
+  "feeds": [
+   "https://indianacapitalchronicle.com/feed/localFeed/"
+  ],
+  "rule": "Creative Commons BY-NC-ND 4.0.",
+  "source": "https://indianacapitalchronicle.com/republishing-guidelines"
+ },
+ {
+  "id": "iowacapitaldispatch",
+  "name": "Iowa Capital Dispatch",
+  "group": "states-newsroom",
+  "hosts": [
+   "iowacapitaldispatch.com"
+  ],
+  "feeds": [
+   "https://iowacapitaldispatch.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "kansasreflector",
+  "name": "Kansas Reflector",
+  "group": "states-newsroom",
+  "hosts": [
+   "kansasreflector.com"
+  ],
+  "feeds": [
+   "https://kansasreflector.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "kentuckylantern",
+  "name": "Kentucky Lantern",
+  "group": "states-newsroom",
+  "hosts": [
+   "kentuckylantern.com"
+  ],
+  "feeds": [
+   "https://kentuckylantern.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "lailluminator",
+  "name": "Louisiana Illuminator",
+  "group": "states-newsroom",
+  "hosts": [
+   "lailluminator.com"
+  ],
+  "feeds": [
+   "https://lailluminator.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "mainemorningstar",
+  "name": "Maine Morning Star",
+  "group": "states-newsroom",
+  "hosts": [
+   "mainemorningstar.com"
+  ],
+  "feeds": [
+   "https://mainemorningstar.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "marylandmatters",
+  "name": "Maryland Matters",
+  "group": "states-newsroom",
+  "hosts": [
+   "marylandmatters.org"
+  ],
+  "feeds": [
+   "https://marylandmatters.org/feed/localFeed/"
+  ],
+  "rule": "Creative Commons BY-NC-ND 4.0.",
+  "source": "https://www.marylandmatters.org/republishing-guidelines/"
+ },
+ {
+  "id": "miadvance",
+  "name": "Michigan Advance",
+  "group": "states-newsroom",
+  "hosts": [
+   "michiganadvance.com"
+  ],
+  "feeds": [
+   "https://michiganadvance.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "minnesotareformer",
+  "name": "Minnesota Reformer",
+  "group": "states-newsroom",
+  "hosts": [
+   "minnesotareformer.com"
+  ],
+  "feeds": [
+   "https://minnesotareformer.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "missouriindependent",
+  "name": "Missouri Independent",
+  "group": "states-newsroom",
+  "hosts": [
+   "missouriindependent.com"
+  ],
+  "feeds": [
+   "https://missouriindependent.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "dailymontanan",
+  "name": "Daily Montanan",
+  "group": "states-newsroom",
+  "hosts": [
+   "dailymontanan.com"
+  ],
+  "feeds": [
+   "https://dailymontanan.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "nebraskaexaminer",
+  "name": "Nebraska Examiner",
+  "group": "states-newsroom",
+  "hosts": [
+   "nebraskaexaminer.com"
+  ],
+  "feeds": [
+   "https://nebraskaexaminer.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "nevadacurrent",
+  "name": "Nevada Current",
+  "group": "states-newsroom",
+  "hosts": [
+   "nevadacurrent.com"
+  ],
+  "feeds": [
+   "https://nevadacurrent.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "newhampshirebulletin",
+  "name": "New Hampshire Bulletin",
+  "group": "states-newsroom",
+  "hosts": [
+   "newhampshirebulletin.com"
+  ],
+  "feeds": [
+   "https://newhampshirebulletin.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "newjerseymonitor",
+  "name": "New Jersey Monitor",
+  "group": "states-newsroom",
+  "hosts": [
+   "newjerseymonitor.com"
+  ],
+  "feeds": [
+   "https://newjerseymonitor.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "sourcenm",
+  "name": "Source NM",
+  "group": "states-newsroom",
+  "hosts": [
+   "sourcenm.com"
+  ],
+  "feeds": [
+   "https://sourcenm.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "ncnewsline",
+  "name": "NC Newsline",
+  "group": "states-newsroom",
+  "hosts": [
+   "ncnewsline.com"
+  ],
+  "feeds": [
+   "https://ncnewsline.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "northdakotamonitor",
+  "name": "North Dakota Monitor",
+  "group": "states-newsroom",
+  "hosts": [
+   "northdakotamonitor.com"
+  ],
+  "feeds": [
+   "https://northdakotamonitor.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "ohiocapitaljournal",
+  "name": "Ohio Capital Journal",
+  "group": "states-newsroom",
+  "hosts": [
+   "ohiocapitaljournal.com"
+  ],
+  "feeds": [
+   "https://ohiocapitaljournal.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "oklahomavoice",
+  "name": "Oklahoma Voice",
+  "group": "states-newsroom",
+  "hosts": [
+   "oklahomavoice.com"
+  ],
+  "feeds": [
+   "https://oklahomavoice.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "oregoncapitalchronicle",
+  "name": "Oregon Capital Chronicle",
+  "group": "states-newsroom",
+  "hosts": [
+   "oregoncapitalchronicle.com"
+  ],
+  "feeds": [
+   "https://oregoncapitalchronicle.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "penncapital-star",
+  "name": "Pennsylvania Capital-Star",
+  "group": "states-newsroom",
+  "hosts": [
+   "penncapital-star.com"
+  ],
+  "feeds": [
+   "https://penncapital-star.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "rhodeislandcurrent",
+  "name": "Rhode Island Current",
+  "group": "states-newsroom",
+  "hosts": [
+   "rhodeislandcurrent.com"
+  ],
+  "feeds": [
+   "https://rhodeislandcurrent.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "scdailygazette",
+  "name": "SC Daily Gazette",
+  "group": "states-newsroom",
+  "hosts": [
+   "scdailygazette.com"
+  ],
+  "feeds": [
+   "https://scdailygazette.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "southdakotasearchlight",
+  "name": "South Dakota Searchlight",
+  "group": "states-newsroom",
+  "hosts": [
+   "southdakotasearchlight.com"
+  ],
+  "feeds": [
+   "https://southdakotasearchlight.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "tennesseelookout",
+  "name": "Tennessee Lookout",
+  "group": "states-newsroom",
+  "hosts": [
+   "tennesseelookout.com"
+  ],
+  "feeds": [
+   "https://tennesseelookout.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "utahnewsdispatch",
+  "name": "Utah News Dispatch",
+  "group": "states-newsroom",
+  "hosts": [
+   "utahnewsdispatch.com"
+  ],
+  "feeds": [
+   "https://utahnewsdispatch.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "virginiamercury",
+  "name": "Virginia Mercury",
+  "group": "states-newsroom",
+  "hosts": [
+   "virginiamercury.com"
+  ],
+  "feeds": [
+   "https://virginiamercury.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "washingtonstatestandard",
+  "name": "Washington State Standard",
+  "group": "states-newsroom",
+  "hosts": [
+   "washingtonstatestandard.com"
+  ],
+  "feeds": [
+   "https://washingtonstatestandard.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "westvirginiawatch",
+  "name": "West Virginia Watch",
+  "group": "states-newsroom",
+  "hosts": [
+   "westvirginiawatch.com"
+  ],
+  "feeds": [
+   "https://westvirginiawatch.com/feed/localFeed/"
+  ],
+  "rule": "Part of States Newsroom, which says all its work is free to republish.",
+  "source": "https://www.newsfromthestates.com/node/314438"
+ },
+ {
+  "id": "wisconsinexaminer",
+  "name": "Wisconsin Examiner",
+  "group": "states-newsroom",
+  "hosts": [
+   "wisconsinexaminer.com"
+  ],
+  "feeds": [
+   "https://wisconsinexaminer.com/feed/localFeed/"
+  ],
+  "rule": "Creative Commons BY-NC-ND 4.0.",
+  "source": "https://wisconsinexaminer.com/republishing-guidelines"
+ }
+]

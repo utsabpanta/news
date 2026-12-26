@@ -1,0 +1,80 @@
+// Turns a headline into the words that say what it is about.
+
+const COMMON = new Set(`a an the and or but nor so yet of in on at to for from by with without within into onto over under
+about after before during since until amid among against between through across around near off out up down as is are was
+were be been being am do does did doing done has have had having will would can could should may might must shall not no
+it its he his him she her hers they them their theirs we us our you your i my me this that these those there here who whom
+whose which what when where why how than then also just only even still more most less least much many few some any all each
+every both either other another such own same very too again ever never now new old first last next year month week day today
+tomorrow yesterday ago per via vs say says said saying tell tells told know knows call calls called want wants get gets got
+make makes made take takes took taken put see look looks come comes go goes going back way thing things people man woman men
+women official officials report reports reported watch live video news wrap update updates analysis opinion commentary
+despite plan plans top part big part he's it's here's what's one two three let lets like likes use used using because if
+while against amid mr mrs ms dr according inside`.split(/\s+/));
+
+// One place, several words. "Finnish" and "Finland" should meet.
+export const PLACES = Object.fromEntries(`finnish finland|russian russia|russians russia|moscow russia|kremlin russia|ukrainian ukraine|ukrainians ukraine
+kyiv ukraine|chinese china|beijing china|cuban cuba|cubans cuba|havana cuba|israeli israel|israelis israel|iranian iran|iranians iran|tehran iran
+japanese japan|tokyo japan|korean korea|koreans korea|somali somalia|somalis somalia|congolese congo|kinshasa congo|pakistani pakistan|afghan afghanistan
+taliban afghanistan|brazilian brazil|brazilians brazil|mexican mexico|mexicans mexico|canadian canada|canadians canada|british britain|uk britain|french france
+german germany|germans germany|italian italy|spanish spain|polish poland|turkish turkey|syrian syria|syrians syria|iraqi iraq|lebanese lebanon|beirut lebanon
+palestinian palestinians|venezuelan venezuela|venezuelans venezuela|colombian colombia|haitian haiti|haitians haiti|nigerian nigeria|kenyan kenya|sudanese sudan
+ethiopian ethiopia|egyptian egypt|cairo egypt|saudi saudi|indian india|indians india|thai thailand|philippine philippines|filipino philippines|indonesian indonesia
+australian australia|serbian serbia|serbias serbia|belarusian belarus|hungarian hungary|greek greece|swedish sweden|norwegian norway|danish denmark|dutch netherlands
+headquarters hq|probe investigation|childcare child|refugee refugees`
+  .split(/[|\n]/).map((p) => p.split(' ')));
+
+const strip = (w) => {
+  if (w.length > 5 && w.endsWith('ies')) return w.slice(0, -3) + 'y';
+  if (w.length > 6 && w.endsWith('ing')) return w.slice(0, -3);
+  if (w.length > 5 && w.endsWith('ed')) return w.slice(0, -2);
+  if (w.length > 4 && w.endsWith('es') && /(s|x|z|ch|sh)es$/.test(w)) return w.slice(0, -2);
+  if (w.length > 3 && w.endsWith('s') && !/(ss|us|is)$/.test(w)) return w.slice(0, -1);
+  return w;
+};
+
+export function words(text) {
+  const seen = new Set();
+  const clean = String(text ?? '')
+    .replace(/[\u2018\u2019\u201b]/g, "'")
+    .replace(/\bU\.?S\.?(?=[\s,:;.'-]|$)/g, ' ')
+    .replace(/\bU\.N\./g, 'UN')
+    .toLowerCase()
+    .replace(/'s\b/g, '')
+    .replace(/'/g, '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  for (const raw of clean.split(/[^a-z0-9]+/)) {
+    if (raw.length < 2 || /^\d+$/.test(raw) || COMMON.has(raw)) continue;
+    const w = PLACES[raw] ?? strip(raw);
+    if (w.length > 1 && !COMMON.has(w)) seen.add(PLACES[w] ?? w);
+  }
+  return [...seen];
+}
+
+// Two telling words side by side ("red cross") say more than either alone.
+export const pairs = (k) => k.slice(1).map((w, i) => `${k[i]} ${w}`);
+
+// In the news every day, so sharing one of these says little.
+export const EVERYDAY = new Set(`trump administration admin judge rule court supreme federal state house white senate congress
+congressional president presidential vice governor mayor lawmaker lawmakers government republican democrat democratic gop dem election vote
+voter bill law legislative police officer ice immigration agent arrest charge shot shoot shooting kill death dead die injure attack military
+defense minister department agency leader party war court lawsuit investigation company chief general christmas holiday public national country
+city county school family group world american americans north south east west season home work support push halt challenge right office
+million billion agree deal announce appeal plead guilty release fire`.split(/\s+/).map(strip));
+
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', mdash: '\u2014', ndash: '\u2013', lsquo: '\u2018', rsquo: '\u2019', ldquo: '\u201c', rdquo: '\u201d', hellip: '\u2026' };
+
+// Feeds escape their text once or twice. The result is plain text, never markup.
+export function plain(s) {
+  let t = String(s ?? '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1');
+  for (let i = 0; i < 2; i++) {
+    t = t.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
+      if (e[0] !== '#') return ENTITIES[e.toLowerCase()] ?? m;
+      const n = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : '';
+    });
+  }
+  return t.replace(/<[a-z/!][^>]*>/gi, ' ').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+export const PLACE_NAMES = new Set([...Object.values(PLACES).filter((p) => !['ceasefire', 'hq', 'investigation', 'child', 'refugee', 'refugees', 'palestinians'].includes(p)), 'gaza', 'greenland', 'taiwan', 'yemen', 'jordan', 'libya', 'myanmar', 'nepal', 'peru', 'chile', 'argentina', 'ecuador']);
