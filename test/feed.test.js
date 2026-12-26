@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { cleanUrl, parseFeed } from '../src/feed.js';
 import { plain } from '../src/text.js';
 
@@ -44,4 +45,35 @@ test('links are cleaned and always https', () => {
 
 test('text comes out plain', () => {
   assert.equal(plain('Tom &amp;amp; Jo &#8217;s <b>day</b>\u202e'), 'Tom & Jo \u2019s day');
+});
+
+test('opinion and paid posts are left out, by the outlet\'s own labels', () => {
+  const cat = (...c) => c.map((x) => `<category><![CDATA[${x}]]></category>`).join('');
+  const xml = rss([
+    item('Commentary: We should worry', 'https://abcnews.com/1'),
+    item('Opinion | Why it matters', 'https://abcnews.com/2'),
+    item('A quiet column', 'https://abcnews.com/opinion/3'),
+    item('A view', 'https://abcnews.com/4', undefined, cat('Politics', 'Opinion')),
+    item('A better laptop', 'https://abcnews.com/5', undefined, cat('Sponsored Content')),
+    item('Court opinion on tariffs is due', 'https://abcnews.com/6', undefined, cat('Supreme Court opinions')),
+  ].join(''));
+  assert.deepEqual(parseFeed(xml, abc, now).map((i) => i.title), ['Court opinion on tariffs is due']);
+});
+
+test('an outlet can keep or drop its own sections', () => {
+  const cat = (c) => `<category>${c}</category>`;
+  const xml = rss(item('Hired', 'https://abcnews.com/1', undefined, cat('Careers')) + item('Breach at a bank', 'https://abcnews.com/2', undefined, cat('Policy &amp; Society')) + item('No label', 'https://abcnews.com/3'));
+  assert.deepEqual(parseFeed(xml, { ...abc, skip: ['Careers'] }, now).map((i) => i.title), ['Breach at a bank', 'No label']);
+  assert.deepEqual(parseFeed(xml, { ...abc, only: ['Policy & Society'] }, now, true).map((i) => [i.title, i.tech]), [['Breach at a bank', true]]);
+});
+
+test('every outlet meets the same accuracy bar', () => {
+  const list = JSON.parse(readFileSync(new URL('../config/outlets.json', import.meta.url), 'utf8'));
+  for (const o of list) {
+    assert.ok(['Very High', 'High', 'Mostly Factual'].includes(o.rated?.factual), `${o.name} has no good rating`);
+    assert.ok(o.rated.reliability === undefined || o.rated.reliability > 36, `${o.name} scores too low`);
+    assert.ok(o.rule && o.source.startsWith('https://'), `${o.name} has no rule on record`);
+    for (const f of o.techFeeds ?? []) assert.ok(o.feeds.includes(f), `${o.name}: tech feed is not read`);
+  }
+  assert.equal(new Set(list.map((o) => o.id)).size, list.length);
 });

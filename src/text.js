@@ -21,12 +21,13 @@ german germany|germans germany|italian italy|spanish spain|polish poland|turkish
 palestinian palestinians|venezuelan venezuela|venezuelans venezuela|colombian colombia|haitian haiti|haitians haiti|nigerian nigeria|kenyan kenya|sudanese sudan
 ethiopian ethiopia|egyptian egypt|cairo egypt|saudi saudi|indian india|indians india|thai thailand|philippine philippines|filipino philippines|indonesian indonesia
 australian australia|serbian serbia|serbias serbia|belarusian belarus|hungarian hungary|greek greece|swedish sweden|norwegian norway|danish denmark|dutch netherlands
-headquarters hq|probe investigation|childcare child|refugee refugees`
+headquarters hq|probe investigation|childcare child|children child|refugee refugees|experimental experiment|computing computer`
   .split(/[|\n]/).map((p) => p.split(' ')));
 
 const strip = (w) => {
   if (w.length > 5 && w.endsWith('ies')) return w.slice(0, -3) + 'y';
   if (w.length > 6 && w.endsWith('ing')) return w.slice(0, -3);
+  if (w.length > 5 && w.endsWith('eed')) return w.slice(0, -1);
   if (w.length > 5 && w.endsWith('ed')) return w.slice(0, -2);
   if (w.length > 4 && w.endsWith('es') && /(s|x|z|ch|sh)es$/.test(w)) return w.slice(0, -2);
   if (w.length > 3 && w.endsWith('s') && !/(ss|us|is)$/.test(w)) return w.slice(0, -1);
@@ -51,6 +52,15 @@ export function words(text) {
   return [...seen];
 }
 
+// Names of people, companies and things. A headline in Title Case hides them, so it gives none.
+export function names(title) {
+  const list = String(title ?? '').replace(/[\u2018\u2019]/g, "'").split(/[^\p{L}\p{N}'&-]+/u).filter(Boolean);
+  const long = list.filter((w) => w.length > 3);
+  const loud = long.filter((w) => /^\p{Lu}/u.test(w)).length > long.length * 0.65 && long.length > 5;
+  const camel = (w) => /\p{Ll}\p{Lu}/u.test(w);
+  return new Set(list.filter((w, i) => camel(w) || (!loud && i > 0 && /^\p{Lu}/u.test(w))).flatMap(words));
+}
+
 // Two telling words side by side ("red cross") say more than either alone.
 export const pairs = (k) => k.slice(1).map((w, i) => `${k[i]} ${w}`);
 
@@ -60,7 +70,8 @@ congressional president presidential vice governor mayor lawmaker lawmakers gove
 voter bill law legislative police officer ice immigration agent arrest charge shot shoot shooting kill death dead die injure attack military
 defense minister department agency leader party war court lawsuit investigation company chief general christmas holiday public national country
 city county school family group world american americans north south east west season home work support push halt challenge right office
-million billion agree deal announce appeal plead guilty release fire`.split(/\s+/).map(strip));
+million billion agree deal announce appeal plead guilty release fire ai tech china russia ukraine israel iran
+harris vance newsom biden safety launch model user online app data`.split(/\s+/).map(strip));
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', mdash: '\u2014', ndash: '\u2013', lsquo: '\u2018', rsquo: '\u2019', ldquo: '\u201c', rdquo: '\u201d', hellip: '\u2026' };
 

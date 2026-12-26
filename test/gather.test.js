@@ -114,3 +114,19 @@ test('an agency report run by two outlets is one line, and not news twice', () =
   assert.deepEqual(s.items[0].also.map((x) => x.o), ['b']);
   assert.equal(s.items[0].s, now.toISOString());
 });
+
+test('tech is marked, even when the general feed had the article first', async () => {
+  const list = [{ ...outlets[0], feeds: ['https://a.example/f', 'https://a.example/tech'], techFeeds: ['https://a.example/tech'] }, outlets[1]];
+  const state = empty();
+  const chip = ['Zebra chip maker unveils quantum widget', 'https://a.example/1', D];
+  await gather(state, list, now, from({ 'https://a.example/f': answer(feed(chip)), 'https://b.example/f': answer(feed(['Flood hits Ruritania coast', 'https://b.example/1', D])) }));
+  await gather(state, list, new Date(+now + 36e5), from({ 'https://a.example/f': answer(feed(chip)), 'https://a.example/tech': answer(feed(chip)) }));
+  const v = view(state, list, { name: 'X' });
+  assert.deepEqual(v.single.map((i) => [i.u, Boolean(i.tech)]).sort(), [['https://a.example/1', true], ['https://b.example/1', false]]);
+});
+
+test('a headline on the removed list never shows', async () => {
+  const state = empty();
+  await gather(state, outlets, now, from({ 'https://a.example/f': answer(feed(['Zebra escapes Springfield zoo', 'https://a.example/1', D])) }));
+  assert.equal(view(state, outlets, { name: 'X' }, ['https://a.example/1']).single.length, 0);
+});

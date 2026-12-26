@@ -29,7 +29,21 @@ export function cleanUrl(raw, hosts) {
 // Clips, live pages and daily roundups aren't one story.
 const SKIP = /^(watch|live|video|photos?|podcast|listen|quiz)\b\s*:|^headlines for \w+ \d|\blive updates\b/i;
 
-export function parseFeed(xml, outlet, now = new Date()) {
+// Opinion and paid posts go by the outlet's own labels, so an unlabelled one can still get in.
+const LABEL = /^(opinions?|commentary|editorials?|op-?eds?|columns?|columnists?|perspectives?|letters to the editor|political commentary & opinion|sponsored|sponsored (content|post)s?|partner content|paid (content|post)|advertorial|brand studio|press releases?|deals|brooks and capehart)$/i;
+const PREFIX = /^(opinion|commentary|editorial|op-?ed|column|perspective|sponsored|advertisement|paid post|partner content)\s*[:|\u2013\u2014-]\s/i;
+const PATH = /\/(opinions?|commentary|editorials?|perspectives?|the-home-forum|sponsored|partner-content|brand-studio|advertorial)\//i;
+
+export const labels = (body) => [...body.matchAll(/<category\b([^>]*?)(?:\/>|>([\s\S]*?)<\/category>)/gi)]
+  .map((m) => plain(m[2] ?? (m[1].match(/\bterm="([^"]*)"/i)?.[1] ?? ''))).filter(Boolean);
+
+export function unwanted(title, url, cats, outlet) {
+  if (LABEL.test(title) || PREFIX.test(title) || PATH.test(new URL(url).pathname + '/')) return true;
+  if (cats.some((c) => LABEL.test(c) || outlet.skip?.includes(c))) return true;
+  return Boolean(outlet.only) && !cats.some((c) => outlet.only.includes(c));
+}
+
+export function parseFeed(xml, outlet, now = new Date(), tech = false) {
   const out = [];
   for (const m of String(xml).matchAll(/<(item|entry)\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
     const body = m[2];
@@ -39,9 +53,10 @@ export function parseFeed(xml, outlet, now = new Date()) {
     const at = new Date(stamp);
     if (!title || title.length > 300 || !url || Number.isNaN(+at)) continue;
     if (SKIP.test(title) || /\/video\//.test(url)) continue;
+    if (unwanted(title, url, labels(body), outlet)) continue;
     // A clock ahead of ours would pin a headline to the top for days.
     const published = +at > +now ? now : at;
-    out.push({ outlet: outlet.id, title, url, published: published.toISOString(), summary: plain(tag(body, 'description') || tag(body, 'summary')).slice(0, 300) });
+    out.push({ outlet: outlet.id, title, url, published: published.toISOString(), summary: plain(tag(body, 'description') || tag(body, 'summary')).slice(0, 300), ...(tech ? { tech } : {}) });
   }
   return out;
 }

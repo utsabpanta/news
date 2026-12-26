@@ -18,6 +18,7 @@
   </div>
   <h1 id="title">Catch up on the news</h1>
   <p class="sub" id="sub">See what's new in each story since you last looked.</p>
+  <div class="since topic" id="topic" role="group" aria-label="Topic"></div>
   <div class="since" id="since" role="group" aria-label="Show what's new since"></div>
   <div class="lanes" id="lanes"></div>
 </header>
@@ -36,6 +37,7 @@
         <h2 id="how-h">How it works</h2>
         <p>Once an hour, a scheduled job reads the news feeds of the outlets listed here. It puts headlines about the same thing into one story by comparing their words, so it can get one wrong now and then.</p>
         <p>You only see headlines, always in the outlet's own words, and each one links to the outlet. No AI writes or picks anything, there are no ads, and there's nothing to sign up for.</p>
+        <p>Nobody checks the facts of each headline here. Outlets are chosen for their record on accuracy, and posts they label as opinion or sponsored are left out. A mistake can still get through, so open the story before you rely on it.</p>
         <p>Where you stopped reading is kept in this browser and never sent anywhere.</p>
       </div>
       <div>
@@ -45,8 +47,8 @@
     </div>
     <details>
       <summary>Every outlet, and why it's here</summary>
-      <p class="note">Only outlets whose own rules allow headlines and links are included. That leaves out some big names.</p>
-      <div class="scroll"><table><thead><tr><th>Outlet</th><th>Status</th><th>What its rules say</th></tr></thead><tbody id="outlets"></tbody></table></div>
+      <p class="note">Outlets are included when their own rules allow headlines and links, and when Media Bias/Fact Check rates their reporting Mostly Factual or better. Where Ad Fontes Media scores an outlet, its reliability score must be above 36, the level it calls generally good. That leaves out some big names.</p>
+      <div class="scroll"><table><thead><tr><th>Outlet</th><th>Status</th><th>What its rules say</th><th>Factual reporting</th></tr></thead><tbody id="outlets"></tbody></table></div>
     </details>
   </section>
 </main>

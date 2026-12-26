@@ -8,6 +8,7 @@ const el = (tag, props = {}, ...kids) => {
 };
 const s = (n, one, many = one + 's') => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 const KEY = 'news-look';
+const TOPIC = 'news-topic';
 const DAY = 864e5;
 
 const clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
@@ -28,6 +29,8 @@ const brief = (t, now) => {
 
 const store = {
   get() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } },
+  topic() { try { return localStorage.getItem(TOPIC); } catch { return null; } },
+  setTopic(v) { try { localStorage.setItem(TOPIC, v); } catch { /* same */ } },
   set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private window: the page still works */ } },
 };
 
@@ -56,23 +59,30 @@ async function start() {
     { id: 'three', label: 'Past three days', mark: () => iso(Date.parse(news.updated) - 3 * DAY), byPublished: true },
   ].filter(Boolean);
   let pick = choices[0];
+  const topics = [{ id: 'all', label: 'All news' }, { id: 'tech', label: 'Tech' }];
+  let topic = topics.find((t) => t.id === store.topic()) ?? topics[0];
+  const press = (list, on, choose) => list.map((c) => {
+    const b = el('button', { type: 'button', textContent: c.label, onclick: () => { choose(c); draw(); b.isConnected || document.querySelector(`[data-id="${c.id}"]`)?.focus(); } });
+    b.dataset.id = c.id;
+    b.setAttribute('aria-pressed', String(c === on));
+    return b;
+  });
 
   const draw = () => {
     const mark = pick.mark();
     // "Past day" goes by when a headline came out, not by when this page first saw it.
-    const stories = news.stories.map((st) => ({ ...st, items: st.items.map((i) => (pick.byPublished ? { ...i, s: i.p } : i)) }));
-    render(news, stories, mark, pick, now);
-    $('since').replaceChildren(...choices.map((c) => {
-      const b = el('button', { type: 'button', textContent: c.label, onclick: () => { pick = c; draw(); } });
-      b.setAttribute('aria-pressed', String(c === pick));
-      return b;
-    }));
+    const shown = topic.id === 'tech' ? { ...news, stories: news.stories.filter((st) => st.tech), single: news.single.filter((i) => i.tech) } : news;
+    const stories = shown.stories.map((st) => ({ ...st, items: st.items.map((i) => (pick.byPublished ? { ...i, s: i.p } : i)) }));
+    render(shown, stories, mark, pick, now, topic);
+    $('topic').replaceChildren(...press(topics, topic, (t) => { topic = t; store.setTopic(t.id); }));
+    $('since').replaceChildren(...press(choices, pick, (c) => { pick = c; }));
   };
   draw();
   get('health.json').then((h) => health(h, now)).catch(() => { $('health').textContent = "The running record didn't load."; });
 }
 
-function render(news, stories, mark, pick, now) {
+function render(news, stories, mark, pick, now, topic) {
+  const kind = topic.id === 'tech' ? 'tech ' : '';
   const shaped = stories.map((st) => ({ st, ...split(st.items, mark) }))
     .sort((a, b) => (b.fresh.length > 0) - (a.fresh.length > 0));
   const active = shaped.filter((x) => x.fresh.length);
@@ -80,7 +90,7 @@ function render(news, stories, mark, pick, now) {
   const places = new Set(fresh.flatMap(from)).size;
   const at = Date.parse(mark);
   const since = pick.id === 'look' ? `since ${when(at, now)}`.replace(/since (\d)/, 'since $1').replace('Yesterday', 'yesterday') : pick.id === 'day' ? 'in the past day' : 'in the past three days';
-  $('title').textContent = active.length ? `${s(active.length, 'story', 'stories')} moved ${since}` : `Nothing has moved ${since}`;
+  $('title').textContent = active.length ? `${s(active.length, `${kind}story`, `${kind}stories`)} moved ${since}` : `${kind ? 'No tech story' : 'Nothing'} has moved ${since}`;
   $('sub').textContent = active.length
     ? `${s(fresh.length, 'new headline')} from ${s(places, 'outlet')}. The line shows where you stopped.`.replace('where you stopped', pick.id === 'look' ? 'where you stopped' : 'where that starts')
     : "You're caught up. The stories below are how you left them.";
@@ -110,7 +120,9 @@ function story(news, { st, fresh, seen }, mark, now, pick) {
   const left = el('div', {}, el('h2', { textContent: lead.t }));
   const meta = el('p', { className: 'meta' });
   if (fresh.length) meta.append(el('strong', { textContent: `${fresh.length} new. ` }));
-  meta.append(`${s(outlets, 'outlet')}. ${news.outlets[all[0].o]} was first here, ${when(Date.parse(all[0].p), now).replace(/^Yesterday/, 'yesterday')}.`);
+  const first = `${news.outlets[all[0].o]}`;
+  meta.append(outlets === 1 ? `Only ${first} has this so far.` : `${s(outlets, 'outlet')}. ${first} was first here, ${when(Date.parse(all[0].p), now).replace(/^Yesterday/, 'yesterday')}.`);
+  if (st.tech) meta.append(el('span', { className: 'tag', textContent: 'Tech' }));
   left.append(meta);
   if (st.moved) {
     left.append(el('p', { className: 'count' }, 'In the headlines: ', el('del', { textContent: st.moved.from.toLocaleString() }), ` now ${st.moved.to.toLocaleString()} ${st.moved.unit}`));
@@ -173,7 +185,7 @@ function health(h, now) {
   const facts = [['Last update', when(Date.parse(h.updated), now)], ['Outlets read', last ? `${last.read} of ${last.of}` : 'none'], ['Updates in the past day', h.day.runs], ['New headlines in the past day', h.day.fresh.toLocaleString()], ['Headlines reworded in the past day', h.day.reworded.toLocaleString()]];
   $('health').replaceChildren(el('p', { className: 'note', textContent: `New headlines in each of the last ${s(h.runs.length, 'update')}` }), bars, el('dl', {}, ...facts.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: String(v) })])));
   const words = { fine: 'Working', quiet: 'Nothing new this week', trouble: 'Having trouble', 'never read': 'Not read yet' };
-  $('outlets').replaceChildren(...h.outlets.map((o) => el('tr', {}, el('td', { textContent: o.name }), el('td', { textContent: words[o.state] ?? o.state }), el('td', {}, el('a', { href: o.source, textContent: o.rule, rel: 'noopener' })))));
+  $('outlets').replaceChildren(...h.outlets.map((o) => el('tr', {}, el('td', { textContent: o.name }), el('td', { textContent: words[o.state] ?? o.state }), el('td', {}, el('a', { href: o.source, textContent: o.rule, rel: 'noopener' })), el('td', { textContent: o.rated ?? '' }))));
 }
 
 start();

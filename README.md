@@ -7,9 +7,11 @@ It has no accounts, no ads and no AI. Headlines link to the outlet that wrote th
 ## How it works
 
 1. Once an hour, a GitHub Actions job reads the public feeds listed in `config/outlets.json`.
-2. `src/group.js` sorts headlines into stories by the uncommon words and word pairs they share. The same agency report in two outlets counts as one line, not two.
+2. `src/group.js` sorts headlines into stories by the uncommon words, word pairs and names they share. The same agency report in two outlets counts as one line, not two.
 3. `src/change.js` compares each headline with earlier ones, so a reworded headline or a new count shows as a change.
 4. `src/build.js` writes a static page, and GitHub Pages serves it.
+
+The page has two views, all news and tech. A story counts as tech when a tech outlet or a tech feed has it.
 
 What you last looked at is kept in your own browser and never sent anywhere.
 
@@ -17,7 +19,16 @@ The gathered headlines live on the `data` branch as one commit that is replaced 
 
 ## Which outlets are in it
 
-Only outlets whose own published terms or feed page allow this kind of use. Each entry in `config/outlets.json` has the rule in one line and the page it came from. The page shows headlines, times and links, never article text or photos.
+An outlet has to pass two tests. `config/outlets.json` records both for each one.
+
+1. **Its own rules allow this.** Its published terms or feed page let a noncommercial site show its headlines with a link. `rule` has that in one line and `source` has the page.
+2. **It has a good record on accuracy.** Media Bias/Fact Check rates its factual reporting Mostly Factual or better. Where Ad Fontes Media scores it, the reliability score is above 36. `rated` has both. The bar looks at accuracy, not at political lean, and it's the same for everyone. A test fails if an outlet below it is added.
+
+Posts that an outlet labels as opinion, commentary or sponsored are left out. `skip` and `only` do the same for an outlet's own sections.
+
+**What this can't promise:** nobody checks the facts of each headline. A good outlet can still get something wrong, and opinion without a label can get in. To pull a headline, add its link to `config/removed.json`.
+
+The page shows headlines, times and links, never article text or photos.
 
 If you run an outlet listed here and want to be left out, open an issue.
 
@@ -42,15 +53,16 @@ GitHub can start scheduled jobs late, and it turns them off after 60 days withou
 
 ## Is there enough news?
 
-Before going live, a week of news has to pass three checks, written to `report.md` on the `data` branch:
+Before going live, a week of news has to pass four checks, written to `report.md` on the `data` branch:
 
 - 10 or more stories move on a typical day, each covered by two or more newsrooms
+- one or more of them is a tech story
 - no gap between updates is longer than 6 hours
 - at least 8 in 10 grouped pairs, checked by hand, are the same story
 
 ## How well does grouping work?
 
-`test/fixtures/headlines.tsv` holds 87 real headlines sorted by hand. On those, grouping finds 80% of the matching pairs and makes no wrong ones. The rules were tuned on the same headlines, so expect a lower score on new ones. That's what the hand check is for.
+`test/fixtures/headlines.tsv` holds 136 real headlines sorted by hand. Added one at a time, as in real use, 85% of the pairs that grouping makes are right, and it finds 76% of the pairs it should. The rules were tuned on the same headlines, so expect a lower score on new ones. That's what the hand check is for.
 
 ## Fonts
 

@@ -1,13 +1,14 @@
 // Puts headlines into stories by the words they share. Rare words count for more.
 import { createHash } from 'node:crypto';
-import { EVERYDAY, PLACE_NAMES, pairs, words } from './text.js';
+import { EVERYDAY, PLACE_NAMES, names, pairs, words } from './text.js';
 
 export const RULES = {
   join: 0.12,        // how alike a headline and a story must be
-  merge: 0.24,       // how alike two stories must be to become one
+  merge: 0.18,       // how alike two stories must be to become one
   strong: 3,         // how many telling words they must share
   phrase: 0.08,      // enough likeness when they share a rare pair of words, like "red cross"
   place: 0.08,       // enough likeness when they share a place that is rarely in the news
+  name: 0.06,        // enough likeness when they share the name of a person, company or thing
   openHours: 72,     // a story takes new headlines this long after its last one
   keepDays: 14,      // headlines older than this are dropped
   quietDays: 7,      // stories with nothing new for this long are dropped
@@ -86,6 +87,17 @@ function samePlace(a, b, spots, telling) {
   return both.length >= 2 || both.some((w) => telling.includes(w));
 }
 
+// "FTC sues Roblox" and "Roblox to pay": a name few stories use, plus something else in common.
+function sameName(a, b, known) {
+  const other = new Set(b.k);
+  const both = a.k.filter((w) => other.has(w));
+  const called = both.filter((w) => known.has(w));
+  if (!called.length) return false;
+  if (called.length > 1) return true;
+  const rest = both.filter((w) => w !== called[0]);
+  return rest.some((w) => !EVERYDAY.has(w) && !PLACE_NAMES.has(w)) || rest.length >= 2;
+}
+
 /** Adds headlines in the order they were first seen. Returns how many were new. */
 export function add(state, entries, seenAt, rules = RULES) {
   const byUrl = new Map();
@@ -103,22 +115,25 @@ export function add(state, entries, seenAt, rules = RULES) {
         old.t = e.title;
         reworded++;
       }
+      if (e.tech) old.tech = true; // the same article can sit in two feeds
       continue;
     }
     if (+new Date(e.published) < cutoff) continue;
 
     const k = words(e.title);
     const x = words(e.summary).filter((w) => !k.includes(w)).slice(0, 14);
-    const item = { id: idOf(e.url), o: e.outlet, u: e.url, t: e.title, p: e.published, s: seenAt.toISOString(), k, x };
+    const item = { id: idOf(e.url), o: e.outlet, u: e.url, t: e.title, p: e.published, s: seenAt.toISOString(), k, x, ...(e.tech ? { tech: true } : {}) };
     const v = vector(state, item);
     const telling = [...k, ...x].filter((w) => use.rare(w));
     const phrases = pairs(k).filter((w) => use.unique(w));
 
-    const spots = [...k, ...x].filter((w) => PLACE_NAMES.has(w) && use.seldom(w));
+    const spots = [...k, ...x].filter((w) => PLACE_NAMES.has(w) && !EVERYDAY.has(w) && use.seldom(w));
+
+    const known = new Set([...names(e.title)].filter((w) => !EVERYDAY.has(w) && !PLACE_NAMES.has(w) && use.seldom(w)));
 
     let home = null;
     let top = 0;
-    const near = use.near([...telling, ...phrases, ...spots]);
+    const near = use.near([...telling, ...phrases, ...spots, ...known]);
     for (const st of state.stories) {
       if (!near.has(st.id) && !st.items.some((i) => i.t === item.t)) continue;
       if (Math.abs(+new Date(e.published) - lastOf(st)) > rules.openHours * HOUR) continue;
@@ -126,7 +141,8 @@ export function add(state, entries, seenAt, rules = RULES) {
       const same = st.items.some((i) => i.t === item.t);
       const phrase = s >= rules.phrase && phrases.some((w) => st.items.some((i) => pairs(i.k).includes(w)));
       const place = s >= rules.place && st.items.some((i) => samePlace(item, i, spots, telling));
-      if (same || (((s >= rules.join && shared >= rules.strong) || phrase || place) && s > top)) { home = st; top = same ? 2 : s; }
+      const name = s >= rules.name && st.items.some((i) => sameName(item, i, known));
+      if (same || (((s >= rules.join && shared >= rules.strong) || phrase || place || name) && s > top)) { home = st; top = same ? 2 : s; }
       if (same) break;
     }
     if (home) home.items.push(item);

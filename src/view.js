@@ -23,22 +23,29 @@ export function rows(items) {
 const ASIDE = /^(news wrap|opinion|commentary|editorial|review)\b|^[^:]{3,30}:\s.*\b(video|transcript)\b/i;
 const lead = (items) => [...items].reverse().find((i) => !ASIDE.test(i.t)) ?? items.at(-1);
 
-export function view(state, outletList, site) {
+export function view(state, outletList, site, removed = []) {
   const outlets = new Map(outletList.map((o) => [o.id, o]));
+  const gone = new Set(removed);
   const now = +new Date(state.updated);
   const shaped = state.stories.map((st) => {
-    const items = st.items.filter((i) => outlets.has(i.o)).sort((a, b) => a.p.localeCompare(b.p));
+    const items = st.items.filter((i) => outlets.has(i.o) && !gone.has(i.u)).sort((a, b) => a.p.localeCompare(b.p));
     if (!items.length) return null;
     const story = { id: st.id, items };
     const lines = rows(items);
     const groups = groupsOf(story, outlets).size;
     const last = +new Date(items.at(-1).p);
     const rank = (groups + 2 * Math.min(lines.length, 8)) * Math.exp(-(now - last) / (48 * HOUR));
-    return { story, lines, groups, last, rank, places: new Set(items.flatMap((i) => i.k.filter((w) => PLACE_NAMES.has(w)))) };
+    return { story, lines, groups, last, rank, tech: items.some((i) => i.tech), places: new Set(items.flatMap((i) => i.k.filter((w) => PLACE_NAMES.has(w)))) };
   }).filter(Boolean);
 
-  const big = shaped.filter((s) => s.lines.length >= 2).sort((a, b) => b.rank - a.rank).slice(0, 40);
-  const small = shaped.filter((s) => s.lines.length < 2).sort((a, b) => b.rank - a.rank).slice(0, 60);
+  // Tech gets its own room, so a busy news day can't push it off the page.
+  const best = (list, all, tech) => {
+    const sorted = list.sort((a, b) => b.rank - a.rank);
+    const keep = new Set([...sorted.slice(0, all), ...sorted.filter((s) => s.tech).slice(0, tech)]);
+    return sorted.filter((s) => keep.has(s));
+  };
+  const big = best(shaped.filter((s) => s.lines.length >= 2), 40, 20);
+  const small = best(shaped.filter((s) => s.lines.length < 2), 60, 30);
   const item = (i) => ({ id: i.id, o: i.o, t: i.t, u: i.u, p: i.p, s: i.s, ...(i.also?.length ? { also: i.also } : {}), ...(i.was?.length ? { was: i.was.at(-1).t } : {}) });
 
   const used = new Set([...big, ...small].flatMap((s) => s.story.items.map((i) => i.o)));
@@ -48,12 +55,13 @@ export function view(state, outletList, site) {
     stories: big.map((s) => ({
       id: s.story.id,
       lead: lead(s.lines).id,
+      ...(s.tech ? { tech: true } : {}),
       items: s.lines.map(item),
       ...(moved(s.story.items) ? { moved: moved(s.story.items) } : {}),
       near: big.filter((o) => o !== s).map((o) => ({ id: o.story.id, place: [...o.places].find((p) => s.places.has(p)) }))
         .filter((o) => o.place).slice(0, 3),
     })),
-    single: small.map((s) => item(s.lines[0])),
+    single: small.map((s) => ({ ...item(s.lines[0]), ...(s.tech ? { tech: true } : {}) })),
     outlets: Object.fromEntries(outletList.filter((o) => used.has(o.id)).map((o) => [o.id, o.name])),
   };
 }
@@ -69,7 +77,7 @@ export function health(state, outletList) {
       const s = state.outlets[o.id] ?? {};
       const kept = state.stories.reduce((a, st) => a + st.items.filter((i) => i.o === o.id).length, 0);
       const quiet = s.newest ? (now - +new Date(s.newest)) / HOUR > 24 * 7 : true;
-      return { id: o.id, name: o.name, group: o.group ?? null, rule: o.rule, source: o.source, kept, newest: s.newest ?? null, state: !s.read ? 'never read' : s.error ? 'trouble' : quiet ? 'quiet' : 'fine', note: s.error ?? null };
+      return { id: o.id, name: o.name, group: o.group ?? null, rule: o.rule, source: o.source, rated: o.rated?.factual ?? null, tech: Boolean(o.tech || o.techFeeds), kept, newest: s.newest ?? null, state: !s.read ? 'never read' : s.error ? 'trouble' : quiet ? 'quiet' : 'fine', note: s.error ?? null };
     }),
   };
 }

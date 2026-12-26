@@ -17,7 +17,7 @@ export async function readFeed(url, outlet, memo = {}, fetcher = fetch) {
   if (!outlet.hosts.some((h) => host === h || host.endsWith('.' + h))) throw new Error(`moved to another site (${host})`);
   const text = await res.text();
   if (text.length > LIMIT) throw new Error('too large');
-  const items = parseFeed(text, outlet);
+  const items = parseFeed(text, outlet, new Date(), Boolean(outlet.tech || outlet.techFeeds?.includes(url)));
   if (!items.length && !/<(rss|feed|rdf:RDF)\b/i.test(text)) throw new Error('not a feed');
   return { items, memo: { etag: res.headers.get('etag') ?? undefined, modified: res.headers.get('last-modified') ?? undefined } };
 }
