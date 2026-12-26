@@ -118,7 +118,7 @@ export function resort(state, outlets, rules = RULES) {
   const old = state.stories.flatMap((st) => st.items).filter((i) => !SKIP.test(i.t)).sort((a, b) => a.s.localeCompare(b.s) || a.p.localeCompare(b.p));
   Object.assign(state, { version: VERSION, stories: [], docs: 0, df: {} });
   const now = new Date(state.updated);
-  add(state, old.map((i) => ({ outlet: i.o, title: i.t, url: i.u, published: i.p, summary: (i.x ?? []).join(' '), home: homes.get(i.o), ...(i.tech ? { tech: true } : {}) })), now, rules);
+  add(state, old.map((i) => ({ outlet: i.o, title: i.t, url: i.u, published: i.p, summary: (i.x ?? []).join(' '), home: homes.get(i.o), ...(i.tech ? { tech: true } : {}) })), now, { ...rules, oldest: rules.keepDays });
   const was = new Map(old.map((i) => [i.u, i]));
   for (const st of state.stories) for (const i of st.items) { i.s = was.get(i.u).s; if (was.get(i.u).was) i.was = was.get(i.u).was; }
 }
@@ -130,7 +130,8 @@ export function add(state, entries, seenAt, rules = RULES) {
   let fresh = 0;
   let reworded = 0;
   const use = spread(state, rules);
-  const cutoff = +seenAt - rules.keepDays * 24 * HOUR;
+  // A feed can list headlines for weeks. Old ones aren't news, so they must not come back as new.
+  const cutoff = +seenAt - (rules.oldest ?? rules.quietDays) * 24 * HOUR;
 
   for (const e of [...entries].sort((a, b) => a.published.localeCompare(b.published))) {
     const old = byUrl.get(e.url);

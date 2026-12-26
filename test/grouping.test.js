@@ -68,3 +68,9 @@ test('sorting again keeps what was known about each headline', () => {
   const seen = ({ id, o, u, t, p, s, tech, was }) => ({ id, o, u, t, p, s, tech, was });
   assert.deepEqual(seen(state.stories[0].items[0]), seen(before));
 });
+
+test('a headline that is too old is not counted as new on every run', () => {
+  const state = empty();
+  const old = { outlet: 'a', title: 'Zebra escapes Springfield zoo', url: 'https://a.example/1', published: '2026-12-10T01:00:00.000Z', summary: '' };
+  assert.equal(add(state, [old], new Date('2026-12-22T02:00:00Z')).fresh, 0);
+});
