@@ -23,7 +23,7 @@ const HOUR = 3600e3;
 export const idOf = (s) => createHash('sha256').update(s).digest('hex').slice(0, 10);
 
 // Raise this when the rules change, and the next run sorts everything again.
-export const VERSION = 2;
+export const VERSION = 3;
 export const empty = () => ({ version: VERSION, updated: null, docs: 0, df: {}, stories: [], outlets: {}, runs: [] });
 
 const weight = (state, w) => Math.log((state.docs + 60) / ((state.df[w] ?? 0) + 1));

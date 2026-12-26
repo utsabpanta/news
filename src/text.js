@@ -40,6 +40,10 @@ export function words(text) {
     .replace(/[\u2018\u2019\u201b]/g, "'")
     .replace(/\bU\.?S\.?(?=[\s,:;.'-]|$)/g, ' ')
     .replace(/\bU\.N\./g, 'UN')
+    // Not the countries: the US state, Native Americans, and food in lower case.
+    .replace(/\bnew mexic(o|ans?)\b/gi, 'newmexico')
+    .replace(/\bindian (?=boarding|health|country|child|tribe|tribal|reservation|affairs|gaming|education|arts|land)|(?<=\bamerican )indians?\b/gi, 'native ')
+    .replace(/\b(chile|turkey)s?\b/g, 'food')
     .toLowerCase()
     .replace(/'s\b/g, '')
     .replace(/'/g, '')
@@ -82,7 +86,7 @@ tax credit cut break budget fund funding revenue money cost price rate raise que
 economic development program plan project service community local resident farm land water energy power electric center site photo favorite story
 strike attack hit bomb air civilian rise toll injured study research survey poll find show need seek ask face sue challenge
 delay block ban approve reject pass expand end start open close join lead move set keep hold help work job worker pay paid free
-high low record long time early late full small large least top best good free fresh final amid nearly under`.split(/\s+/).map(strip).concat(STATES.flatMap((s) => s.split(' ')).map(strip)));
+role step high low record long time early late full small large least top best good free fresh final amid nearly under`.split(/\s+/).map(strip).concat(STATES.flatMap((s) => s.split(' ')).map(strip), 'newmexico', 'food'));
 
 /** The US states a headline is about: the ones it names, or else the outlet's own. */
 export function states(title, home) {

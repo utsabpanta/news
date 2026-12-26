@@ -27,7 +27,7 @@ export function cleanUrl(raw, hosts) {
 }
 
 // Clips, live pages and daily roundups aren't one story.
-export const SKIP = /^(watch|live|video|photos?|podcast|listen|quiz)\b\s*:|^headlines for \w+ \d|\blive updates\b|^news wrap\b|\bnews roundup\b|\bphotos of 20\d\d|\bin photos$|^staff favorites|\bnews minute\b|^how major us stock indexes fared/i;
+export const SKIP = /^(watch|live|video|photos?|podcast|listen|quiz)\b\s*:|^headlines for \w+ \d|\blive updates\b|^news wrap\b|\bnews roundup\b|\bphotos of 20\d\d|\bin photos$|^staff favorites|^the (?:top \d+|\d+ (?:top|best))\b|\bnews minute\b|^how major us stock indexes fared/i;
 
 // Opinion and paid posts go by the outlet's own labels, so an unlabelled one can still get in.
 const LABEL = /^(opinions?|commentary|editorials?|op-?eds?|columns?|columnists?|perspectives?|letters to the editor|political commentary & opinion|sponsored|sponsored (content|post)s?|partner content|paid (content|post)|advertorial|brand studio|press releases?|deals|brooks and capehart)$/i;

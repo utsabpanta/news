@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { cleanUrl, parseFeed } from '../src/feed.js';
-import { plain } from '../src/text.js';
+import { plain, words } from '../src/text.js';
 
 const abc = { id: 'abc', hosts: ['abcnews.com'] };
 const now = new Date('2026-12-26T12:00:00Z');
@@ -76,4 +76,11 @@ test('every outlet meets the same accuracy bar', () => {
     for (const f of o.techFeeds ?? []) assert.ok(o.feeds.includes(f), `${o.name}: tech feed is not read`);
   }
   assert.equal(new Set(list.map((o) => o.id)).size, list.length);
+});
+
+test('a word that only looks like a country is not one', () => {
+  assert.ok(!words('Congress returns former Albuquerque Indian boarding school site to New Mexico pueblos').some((w) => ['india', 'mexico'].includes(w)));
+  assert.ok(!words('Farm bill provisions on chile, SNAP and chicken').includes('chile'));
+  assert.ok(words('A copper mine in Chile is closed').includes('chile'));
+  assert.ok(words('Indian court rules on Mexico trade').includes('india'));
 });

@@ -31,8 +31,8 @@ button[aria-pressed=true]{background:var(--pinkink);color:var(--pink)}
 .track i.new{background:var(--stop);border-color:var(--stop)}
 .track s{position:absolute;top:-1px;bottom:0;width:3px;margin-left:-1.5px;background:var(--pinkink)}
 .axis{display:grid;grid-template-columns:minmax(0,34%) minmax(0,1fr);gap:20px;font-size:13px;color:var(--pinksoft);border-top:1px solid color-mix(in srgb,currentColor 40%,transparent);padding-top:6px}
-.axis div{position:relative;height:20px}.axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
-.axis span:first-child{transform:none}.axis span.end{transform:translateX(-100%)}
+.axis div{position:relative;height:20px}.axis div span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.axis div span:first-child{transform:none}.axis div span.end{transform:translateX(-100%)}
 .key{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:12px;font-size:14px;color:var(--pinksoft)}
 .key i{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid var(--old);margin-right:7px;vertical-align:-1px}.key i.new{background:var(--stop);border-color:var(--stop)}
 .key s{display:inline-block;width:3px;height:14px;background:var(--pinkink);margin-right:8px;vertical-align:-2px}
@@ -62,7 +62,7 @@ h2{font:500 clamp(24px,2.7vw,32px)/1.15 Newsreader,Georgia,serif}
 .single ul{columns:2;column-gap:clamp(24px,4vw,56px);margin-top:20px}
 .single li{break-inside:avoid;padding:12px 0;border-top:1px solid var(--line);line-height:1.35}
 .single a{font-weight:500;text-decoration-color:transparent}.single a:hover{text-decoration-color:currentColor}.single small{display:block;margin-top:3px;font-size:14px;color:var(--soft)}
-.single li.new a::before{content:"New";font-size:13px;font-weight:650;color:var(--stop);margin-right:8px}
+.single li.new a::before{content:"New ";font-size:13px;font-weight:650;color:var(--stop);margin-right:8px}
 .single button{margin-top:18px}
 .how{background:var(--pink);color:var(--pinkink)}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px clamp(24px,5vw,72px)}
