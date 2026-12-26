@@ -64,6 +64,11 @@ export function names(title) {
 // Two telling words side by side ("red cross") say more than either alone.
 export const pairs = (k) => k.slice(1).map((w, i) => `${k[i]} ${w}`);
 
+const STATES = `alabama alaska arizona arkansas california colorado connecticut delaware florida georgia hawaii idaho illinois indiana iowa kansas kentucky
+louisiana maine maryland massachusetts michigan minnesota mississippi missouri montana nebraska nevada new_hampshire new_jersey new_mexico new_york north_carolina
+north_dakota ohio oklahoma oregon pennsylvania rhode_island south_carolina south_dakota tennessee texas utah vermont virginia washington west_virginia wisconsin wyoming`
+  .split(/\s+/).map((s) => s.replace('_', ' '));
+
 // In the news every day, so sharing one of these says little.
 export const EVERYDAY = new Set(`trump administration admin judge rule court supreme federal state house white senate congress
 congressional president presidential vice governor mayor lawmaker lawmakers government republican democrat democratic gop dem election vote
@@ -71,7 +76,22 @@ voter bill law legislative police officer ice immigration agent arrest charge sh
 defense minister department agency leader party war court lawsuit investigation company chief general christmas holiday public national country
 city county school family group world american americans north south east west season home work support push halt challenge right office
 million billion agree deal announce appeal plead guilty release fire ai tech china russia ukraine israel iran
-harris vance newsom biden safety launch model user online app data`.split(/\s+/).map(strip));
+harris vance newsom biden safety launch model user online app data
+gov elect ag attorney sen rep staff cabinet name pick hire join director secretary board commission council legislature legislative session lawmaker
+tax credit cut break budget fund funding revenue money cost price rate raise question health care insurance medicaid education student college
+economic development program plan project service community local resident farm land water energy power electric center site photo favorite story
+strike attack hit bomb air civilian rise toll injured study research survey poll find show need seek ask face sue challenge
+delay block ban approve reject pass expand end start open close join lead move set keep hold help work job worker pay paid free
+high low record long time early late full small large least top best good free fresh final amid nearly under`.split(/\s+/).map(strip).concat(STATES.flatMap((s) => s.split(' ')).map(strip)));
+
+/** The US states a headline is about: the ones it names, or else the outlet's own. */
+export function states(title, home) {
+  const t = String(title ?? '').toLowerCase().replace(/west virginia/g, 'west_virginia');
+  const found = STATES.filter((s) => new RegExp(`\\b${s === 'west virginia' ? 'west_virginia' : s}`).test(t));
+  // "Washington" is mostly the capital, unless the outlet is from the state.
+  const named = found.filter((s) => s !== 'washington' || home === 'washington');
+  return named.length ? named : home ? [home] : [];
+}
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', mdash: '\u2014', ndash: '\u2013', lsquo: '\u2018', rsquo: '\u2019', ldquo: '\u201c', rdquo: '\u201d', hellip: '\u2026' };
 

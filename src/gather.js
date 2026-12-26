@@ -1,7 +1,7 @@
 // Reads every outlet's feed, sorts new headlines into stories and saves the result.
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { add, empty } from './group.js';
+import { add, empty, resort, VERSION } from './group.js';
 import { parseFeed } from './feed.js';
 
 const LIMIT = 5e6;
@@ -43,6 +43,7 @@ export async function gather(state, outlets, now = new Date(), fetcher = fetch) 
   await Promise.all(Array.from({ length: 6 }, work));
   if (!Object.keys(good).length) throw new Error('No outlet could be read, so nothing was changed.');
 
+  if (state.version !== VERSION && state.stories.length) resort(state, outlets);
   const { fresh, reworded } = add(state, found, now);
   const at = now.toISOString();
   for (const o of outlets) {

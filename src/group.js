@@ -1,14 +1,19 @@
 // Puts headlines into stories by the words they share. Rare words count for more.
 import { createHash } from 'node:crypto';
-import { EVERYDAY, PLACE_NAMES, names, pairs, words } from './text.js';
+import { SKIP } from './feed.js';
+import { EVERYDAY, PLACE_NAMES, names, pairs, states, words } from './text.js';
 
 export const RULES = {
-  join: 0.12,        // how alike a headline and a story must be
-  merge: 0.18,       // how alike two stories must be to become one
+  join: 0.16,        // how alike a headline and a story must be
+  merge: 0.32,       // how alike two stories must be to become one
   strong: 3,         // how many telling words they must share
   phrase: 0.08,      // enough likeness when they share a rare pair of words, like "red cross"
+  also: 2,           // and this many telling words
   place: 0.08,       // enough likeness when they share a place that is rarely in the news
-  name: 0.06,        // enough likeness when they share the name of a person, company or thing
+  name: 0.12,        // enough likeness when they share the name of a person, company or thing
+  apart: 0.35,       // how alike two headlines about different US states must be, such as one report run by both
+  own: 0.22,         // how alike two headlines from one outlet must be, since its style repeats
+  rare: 0.01,        // the share of stories that may use a word before it stops being telling
   openHours: 72,     // a story takes new headlines this long after its last one
   keepDays: 14,      // headlines older than this are dropped
   quietDays: 7,      // stories with nothing new for this long are dropped
@@ -17,7 +22,9 @@ export const RULES = {
 const HOUR = 3600e3;
 export const idOf = (s) => createHash('sha256').update(s).digest('hex').slice(0, 10);
 
-export const empty = () => ({ version: 1, updated: null, docs: 0, df: {}, stories: [], outlets: {}, runs: [] });
+// Raise this when the rules change, and the next run sorts everything again.
+export const VERSION = 2;
+export const empty = () => ({ version: VERSION, updated: null, docs: 0, df: {}, stories: [], outlets: {}, runs: [] });
 
 const weight = (state, w) => Math.log((state.docs + 60) / ((state.df[w] ?? 0) + 1));
 
@@ -42,11 +49,11 @@ const count = (state, item, by) => {
 };
 const lastOf = (st) => Math.max(...st.items.map((i) => +new Date(i.p)));
 // A word is telling when few stories use it, however many headlines one big story has.
-function spread(state) {
+function spread(state, rules) {
   const by = new Map();
   const note = (st, it) => { for (const w of [...it.k, ...(it.x ?? []), ...pairs(it.k)]) (by.get(w) ?? by.set(w, new Set()).get(w)).add(st.id); };
   for (const st of state.stories) for (const it of st.items) note(st, it);
-  const limit = () => Math.max(4, state.stories.length * 0.02);
+  const limit = () => Math.max(4, state.stories.length * rules.rare);
   return {
     note,
     // Only stories that share a telling word can match, which keeps a big day quick.
@@ -75,7 +82,7 @@ function score(state, story, v, telling) {
     if (n > shared) shared = n;
   }
   // Close to one headline is not enough: the story as a whole has to agree.
-  return { s: 0.5 * best + 0.5 * alike(v, middle(state, story)), shared };
+  return { s: 0.5 * best + 0.5 * alike(v, middle(state, story)), shared, best };
 }
 
 // "Marines sent to Cuba" and "Warship headed for Cuba": one rare place in a title, plus something else in common.
@@ -86,6 +93,13 @@ function samePlace(a, b, spots, telling) {
   const both = all.filter((w) => other.has(w) && !PLACE_NAMES.has(w));
   return both.length >= 2 || both.some((w) => telling.includes(w));
 }
+
+// Local news from two states is rarely one story, however alike the words are.
+const elsewhere = (g, story) => {
+  if (!g?.length) return false;
+  const theirs = story.items.flatMap((i) => i.g ?? []);
+  return theirs.length > 0 && !theirs.some((w) => g.includes(w));
+};
 
 // "FTC sues Roblox" and "Roblox to pay": a name few stories use, plus something else in common.
 function sameName(a, b, known) {
@@ -98,13 +112,24 @@ function sameName(a, b, known) {
   return rest.some((w) => !EVERYDAY.has(w) && !PLACE_NAMES.has(w)) || rest.length >= 2;
 }
 
+/** Sorts saved headlines again by today's rules, in the order they came in. Drops any that today's rules would skip. */
+export function resort(state, outlets, rules = RULES) {
+  const homes = new Map(outlets.map((o) => [o.id, o.home]));
+  const old = state.stories.flatMap((st) => st.items).filter((i) => !SKIP.test(i.t)).sort((a, b) => a.s.localeCompare(b.s) || a.p.localeCompare(b.p));
+  Object.assign(state, { version: VERSION, stories: [], docs: 0, df: {} });
+  const now = new Date(state.updated);
+  add(state, old.map((i) => ({ outlet: i.o, title: i.t, url: i.u, published: i.p, summary: (i.x ?? []).join(' '), home: homes.get(i.o), ...(i.tech ? { tech: true } : {}) })), now, rules);
+  const was = new Map(old.map((i) => [i.u, i]));
+  for (const st of state.stories) for (const i of st.items) { i.s = was.get(i.u).s; if (was.get(i.u).was) i.was = was.get(i.u).was; }
+}
+
 /** Adds headlines in the order they were first seen. Returns how many were new. */
 export function add(state, entries, seenAt, rules = RULES) {
   const byUrl = new Map();
   for (const st of state.stories) for (const it of st.items) byUrl.set(it.u, it);
   let fresh = 0;
   let reworded = 0;
-  const use = spread(state);
+  const use = spread(state, rules);
   const cutoff = +seenAt - rules.keepDays * 24 * HOUR;
 
   for (const e of [...entries].sort((a, b) => a.published.localeCompare(b.published))) {
@@ -122,7 +147,7 @@ export function add(state, entries, seenAt, rules = RULES) {
 
     const k = words(e.title);
     const x = words(e.summary).filter((w) => !k.includes(w)).slice(0, 14);
-    const item = { id: idOf(e.url), o: e.outlet, u: e.url, t: e.title, p: e.published, s: seenAt.toISOString(), k, x, ...(e.tech ? { tech: true } : {}) };
+    const item = { id: idOf(e.url), o: e.outlet, u: e.url, t: e.title, p: e.published, s: seenAt.toISOString(), k, x, g: states(e.title, e.home), ...(e.tech ? { tech: true } : {}) };
     const v = vector(state, item);
     const telling = [...k, ...x].filter((w) => use.rare(w));
     const phrases = pairs(k).filter((w) => use.unique(w));
@@ -137,9 +162,11 @@ export function add(state, entries, seenAt, rules = RULES) {
     for (const st of state.stories) {
       if (!near.has(st.id) && !st.items.some((i) => i.t === item.t)) continue;
       if (Math.abs(+new Date(e.published) - lastOf(st)) > rules.openHours * HOUR) continue;
-      const { s, shared } = score(state, st, v, telling);
+      const { s, shared, best } = score(state, st, v, telling);
+      if (elsewhere(item.g, st) && best < rules.apart) continue;
+      if (st.items.every((i) => i.o === item.o) && s < rules.own) continue;
       const same = st.items.some((i) => i.t === item.t);
-      const phrase = s >= rules.phrase && phrases.some((w) => st.items.some((i) => pairs(i.k).includes(w)));
+      const phrase = s >= rules.phrase && shared >= rules.also && phrases.some((w) => st.items.some((i) => pairs(i.k).includes(w)));
       const place = s >= rules.place && st.items.some((i) => samePlace(item, i, spots, telling));
       const name = s >= rules.name && st.items.some((i) => sameName(item, i, known));
       if (same || (((s >= rules.join && shared >= rules.strong) || phrase || place || name) && s > top)) { home = st; top = same ? 2 : s; }
@@ -173,7 +200,7 @@ export function prune(state, now, rules = RULES) {
 export function join(state, rules = RULES) {
   for (let again = true; again;) {
     again = false;
-    const use = spread(state);
+    const use = spread(state, rules);
     const byId = new Map(state.stories.map((st) => [st.id, st]));
     const shared = new Map();
     for (const [w, ids] of use.each()) {
@@ -191,6 +218,7 @@ export function join(state, rules = RULES) {
       if (n < rules.strong) continue;
       const [a, b] = key.split(' ').map((id) => byId.get(id));
       if (Math.abs(lastOf(a) - lastOf(b)) > rules.openHours * HOUR * 1.5) continue;
+      if (elsewhere(a.items.flatMap((i) => i.g ?? []), b)) continue;
       const s = alike(mid(a), mid(b));
       if (s >= rules.merge) matches.push({ s, a, b });
     }

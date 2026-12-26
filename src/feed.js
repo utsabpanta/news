@@ -27,12 +27,12 @@ export function cleanUrl(raw, hosts) {
 }
 
 // Clips, live pages and daily roundups aren't one story.
-const SKIP = /^(watch|live|video|photos?|podcast|listen|quiz)\b\s*:|^headlines for \w+ \d|\blive updates\b/i;
+export const SKIP = /^(watch|live|video|photos?|podcast|listen|quiz)\b\s*:|^headlines for \w+ \d|\blive updates\b|^news wrap\b|\bnews roundup\b|\bphotos of 20\d\d|\bin photos$|^staff favorites|\bnews minute\b|^how major us stock indexes fared/i;
 
 // Opinion and paid posts go by the outlet's own labels, so an unlabelled one can still get in.
 const LABEL = /^(opinions?|commentary|editorials?|op-?eds?|columns?|columnists?|perspectives?|letters to the editor|political commentary & opinion|sponsored|sponsored (content|post)s?|partner content|paid (content|post)|advertorial|brand studio|press releases?|deals|brooks and capehart)$/i;
 const PREFIX = /^(opinion|commentary|editorial|op-?ed|column|perspective|sponsored|advertisement|paid post|partner content)\s*[:|\u2013\u2014-]\s/i;
-const PATH = /\/(opinions?|commentary|editorials?|perspectives?|the-home-forum|sponsored|partner-content|brand-studio|advertorial)\//i;
+const PATH = /\/(opinions?|commentary|editorials?|perspectives?|the-home-forum|calmatters-en-espanol|sponsored|partner-content|brand-studio|advertorial)\//i;
 
 export const labels = (body) => [...body.matchAll(/<category\b([^>]*?)(?:\/>|>([\s\S]*?)<\/category>)/gi)]
   .map((m) => plain(m[2] ?? (m[1].match(/\bterm="([^"]*)"/i)?.[1] ?? ''))).filter(Boolean);
@@ -56,7 +56,7 @@ export function parseFeed(xml, outlet, now = new Date(), tech = false) {
     if (unwanted(title, url, labels(body), outlet)) continue;
     // A clock ahead of ours would pin a headline to the top for days.
     const published = +at > +now ? now : at;
-    out.push({ outlet: outlet.id, title, url, published: published.toISOString(), summary: plain(tag(body, 'description') || tag(body, 'summary')).slice(0, 300), ...(tech ? { tech } : {}) });
+    out.push({ outlet: outlet.id, title, url, published: published.toISOString(), summary: plain(tag(body, 'description') || tag(body, 'summary')).slice(0, 300), ...(tech ? { tech } : {}), ...(outlet.home ? { home: outlet.home } : {}) });
   }
   return out;
 }

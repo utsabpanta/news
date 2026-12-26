@@ -7,7 +7,7 @@ It has no accounts, no ads and no AI. Headlines link to the outlet that wrote th
 ## How it works
 
 1. Once an hour, a GitHub Actions job reads the public feeds listed in `config/outlets.json`.
-2. `src/group.js` sorts headlines into stories by the uncommon words, word pairs and names they share. The same agency report in two outlets counts as one line, not two.
+2. `src/group.js` sorts headlines into stories by the uncommon words, word pairs and names they share. Local news from two US states stays apart unless it's the same report. The same agency report in two outlets counts as one line, not two.
 3. `src/change.js` compares each headline with earlier ones, so a reworded headline or a new count shows as a change.
 4. `src/build.js` writes a static page, and GitHub Pages serves it.
 
@@ -62,7 +62,16 @@ Before going live, a week of news has to pass four checks, written to `report.md
 
 ## How well does grouping work?
 
-`test/fixtures/headlines.tsv` holds 136 real headlines sorted by hand. Added one at a time, as in real use, 85% of the pairs that grouping makes are right, and it finds 76% of the pairs it should. The rules were tuned on the same headlines, so expect a lower score on new ones. That's what the hand check is for.
+It's checked on two sets of real headlines, sorted into events by hand and added an hour at a time, as in real use.
+
+| Set | Pairs that are right | Pairs it finds |
+| --- | --- | --- |
+| `headlines.tsv`: 135 headlines, mostly national news and tech | all | 56% |
+| `first-run.tsv`: about 600 headlines from the first real run | 83% | 56% |
+
+The rules lean toward keeping things apart, because a wrong story is worse than a split one. They were tuned on the same headlines, so expect a lower score on new ones. That's what the hand check is for.
+
+When the rules change, raise `VERSION` in `src/group.js`, and the next run sorts the saved headlines again.
 
 ## Fonts
 
