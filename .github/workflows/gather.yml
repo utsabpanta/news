@@ -1,8 +1,10 @@
 name: Gather news
 
+# GitHub starts scheduled jobs late and skips many of them. Asking more often gives
+# each hour more chances, and "due" keeps the outlets' feeds read about once an hour.
 on:
   schedule:
-    - cron: '23 * * * *'
+    - cron: '8,23,38,53 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -34,10 +36,15 @@ jobs:
             2) mkdir data ;; # first run: nothing saved yet
             *) echo 'Could not check for saved news, so stopping.'; exit 1 ;;
           esac
-      - run: node src/gather.js data
-      - run: node src/report.js data > data/report.md
+      - id: due
+        run: echo "now=$(node src/due.js data "$GITHUB_EVENT_NAME")" >> "$GITHUB_OUTPUT"
+      - if: steps.due.outputs.now == 'true'
+        run: node src/gather.js data
+      - if: steps.due.outputs.now == 'true'
+        run: node src/report.js data > data/report.md
       # The data branch holds one commit that is replaced each time, so the repo stays small.
       - name: Save
+        if: steps.due.outputs.now == 'true'
         run: |
           mkdir /tmp/save && cp data/state.json data/report.md /tmp/save/
           cd /tmp/save
@@ -48,6 +55,7 @@ jobs:
         env:
           TOKEN: ${{ github.token }}
       - id: site
+        if: steps.due.outputs.now == 'true'
         run: |
           echo "live=$(node -p "require('./config/site.json').live")" >> "$GITHUB_OUTPUT"
           node src/build.js data _site
