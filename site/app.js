@@ -131,16 +131,16 @@ function some(box, button, list, count, what) {
   button.onclick = () => { hide.forEach((n) => { n.hidden = false; }); button.hidden = true; hide[0].querySelector('a, summary').focus(); };
 }
 
-function tags(st) {
+function tags(st, news) {
   const outlets = new Set(st.items.flatMap(from)).size;
-  return el('p', { className: 'tags' }, st.fresh.length > 0 && el('mark', { textContent: `${st.fresh.length} new` }), el('span', { textContent: outlets === 1 ? 'One outlet so far' : `${outlets} outlets` }), st.tech && el('span', { textContent: 'Tech' }));
+  return el('p', { className: 'tags' }, st.fresh.length > 0 && el('mark', { textContent: `${st.fresh.length} new` }), el('span', { textContent: outlets === 1 ? 'One outlet so far' : `${outlets} outlets` }), st.tech && !news.tech && el('span', { textContent: 'Tech' }));
 }
 const by = (i, news) => el('p', { className: 'by', textContent: `${names(i, news)}, ${brief(Date.parse(i.p), news.now)}` });
 const count = (st) => st.moved && el('p', { className: 'count' }, 'In the headlines: ', el('del', { textContent: st.moved.from.toLocaleString() }), ` now ${st.moved.to.toLocaleString()} ${st.moved.unit}`);
 
 function lead(st, news) {
   const top = leadOf(st);
-  return [tags(st), el('h2', { id: `s-${st.id}` }, link(top)), by(top, news), count(st)].filter(Boolean);
+  return [tags(st, news), el('h2', { id: `s-${st.id}` }, link(top)), by(top, news), count(st)].filter(Boolean);
 }
 
 // Two earlier headlines, the line, then what's new, left to right. On a phone it runs down the page.
@@ -187,7 +187,7 @@ function card(st, news) {
   const top = leadOf(st);
   const also = [...st.fresh].sort(byTime).reverse().filter((i) => i.id !== top.id);
   const past = [...st.seen].filter((i) => i.id !== top.id).sort(byTime).reverse();
-  return el('article', { className: 'card', id: `s-${st.id}` }, tags(st), el('h3', {}, link(top)), by(top, news), count(st), strip(st, news),
+  return el('article', { className: 'card', id: `s-${st.id}` }, tags(st, news), el('h3', {}, link(top)), by(top, news), count(st), strip(st, news),
     also.length > 0 && el('ul', { className: 'also' }, ...also.slice(0, 2).map((i) => el('li', {}, el('mark', { textContent: 'New' }), ' ', link(i), el('small', { textContent: `${names(i, news)}, ${brief(Date.parse(i.p), news.now)}` })))),
     (past.length > 0 || also.length > 2) && every(st, news, also.length > 2 ? `All ${st.items.length} headlines` : s(past.length, 'earlier headline'), also.length > 2 ? undefined : past));
 }

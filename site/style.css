@@ -1,4 +1,4 @@
-@font-face{font-family:Serif;src:url(fonts/source-serif-4-latin-wght-normal.woff2) format("woff2");font-weight:200 900;font-display:swap}
+@font-face{font-family:"Source Serif";src:url(fonts/source-serif-4-latin-wght-normal.woff2) format("woff2");font-weight:200 900;font-display:swap}
 @font-face{font-family:Hanken;src:url(fonts/hanken-grotesk-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
 /* Navy and white come from utsabpant.com. Yellow means one thing: you haven't seen this yet. */
 :root{color-scheme:light dark;
@@ -6,7 +6,7 @@
 --line:light-dark(#d5deea,#263c58);--link:light-dark(#0f4c81,#a5cdf8);--seen:light-dark(#7089a8,#6f829b);
 --band:light-dark(#10243e,#15345a);--on:#ffffff;--onsoft:#b9c8da;--online:light-dark(#34506f,#3d5f86);--onseen:#8fa6c2;
 --new:#ffe04a;--onnew:#10243e;
---serif:Serif,Georgia,serif;--gap:clamp(24px,4vw,56px);--side:max(20px,5vw,calc((100vw - 1200px)/2))}
+--serif:"Source Serif",Georgia,serif;--gap:clamp(24px,4vw,56px);--side:max(20px,5vw,calc((100vw - 1200px)/2))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:76px}
