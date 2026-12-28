@@ -97,14 +97,18 @@ export function states(title, home) {
   return named.length ? named : home ? [home] : [];
 }
 
-const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', mdash: '\u2014', ndash: '\u2013', lsquo: '\u2018', rsquo: '\u2019', ldquo: '\u201c', rdquo: '\u201d', hellip: '\u2026' };
+const MARKS = { grave: '\u0300', acute: '\u0301', circ: '\u0302', tilde: '\u0303', uml: '\u0308', ring: '\u030a', cedil: '\u0327', caron: '\u030c' };
+// "&ntilde;" is an n with a tilde. The mark is added to the letter, then the two become one character.
+const accent = (e) => { const m = /^([a-z])(grave|acute|circ|tilde|uml|ring|cedil|caron)$/i.exec(e); return m ? (m[1] + MARKS[m[2].toLowerCase()]).normalize('NFC') : null; };
+
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', mdash: '\u2014', ndash: '\u2013', lsquo: '\u2018', rsquo: '\u2019', ldquo: '\u201c', rdquo: '\u201d', hellip: '\u2026', szlig: '\u00df', oslash: '\u00f8', aelig: '\u00e6', euro: '\u20ac', pound: '\u00a3', copy: '\u00a9', reg: '\u00ae', trade: '\u2122', bull: '\u2022' };
 
 // Feeds escape their text once or twice. The result is plain text, never markup.
 export function plain(s) {
   let t = String(s ?? '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1');
   for (let i = 0; i < 2; i++) {
     t = t.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
-      if (e[0] !== '#') return ENTITIES[e.toLowerCase()] ?? m;
+      if (e[0] !== '#') return accent(e) ?? ENTITIES[e.toLowerCase()] ?? m;
       const n = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
       return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : '';
     });

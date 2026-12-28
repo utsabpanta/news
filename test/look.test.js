@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { split, visit } from '../site/look.js';
+import { isNew, split, visit } from '../site/look.js';
 
 const T = (h) => new Date(Date.UTC(2026, 11, 25, h)).toISOString();
 const H = 36e5;
@@ -28,4 +28,10 @@ test('damaged memory counts as a first visit', () => {
 test('a late-arriving headline is new even if it was published before the line', () => {
   const r = split([{ p: T(1), s: T(8), id: 'late' }, { p: T(4), s: T(4), id: 'seen' }], T(5));
   assert.deepEqual([r.fresh.map((i) => i.id), r.seen.map((i) => i.id)], [['late'], ['seen']]);
+});
+
+test('a headline from days before the line is not new, however late it arrives', () => {
+  const mark = '2026-12-26T19:00:00.000Z';
+  assert.equal(isNew({ p: '2026-12-22T08:00:00.000Z', s: '2026-12-27T10:00:00.000Z' }, mark), false);
+  assert.equal(isNew({ p: '2026-12-26T12:00:00.000Z', s: '2026-12-27T10:00:00.000Z' }, mark), true);
 });

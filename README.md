@@ -11,7 +11,9 @@ It has no accounts, no ads and no AI. Headlines link to the outlet that wrote th
 3. `src/change.js` compares each headline with earlier ones, so a reworded headline or a death toll that grew shows as a change.
 4. `src/build.js` writes a static page, and GitHub Pages serves it.
 
-The page has two views, all news and tech. A story counts as tech when a tech outlet or a tech feed has it.
+The page opens on one story, with its earlier headlines, a line where you stopped, and what's new. Other stories with something new come next, then the ones that haven't changed. Yellow marks only what you haven't seen.
+
+There are two views, all news and tech. A story counts as tech when a tech outlet or a tech feed has it.
 
 What you last looked at is kept in your own browser and never sent anywhere.
 
@@ -77,4 +79,4 @@ When the rules change, raise `VERSION` in `src/group.js`, and the next run sorts
 
 ## Fonts
 
-Newsreader and Hanken Grotesk, both under the SIL Open Font License. The license files are in `site/licenses`.
+Source Serif 4 and Hanken Grotesk, both under the SIL Open Font License. The license files are in `site/licenses`.

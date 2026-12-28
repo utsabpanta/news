@@ -84,3 +84,8 @@ test('a word that only looks like a country is not one', () => {
   assert.ok(words('A copper mine in Chile is closed').includes('chile'));
   assert.ok(words('Indian court rules on Mexico trade').includes('india'));
 });
+
+test('accented letters written as codes are read as letters', () => {
+  assert.equal(plain('El Ni&ntilde;o hits S&atilde;o Paulo, Z&uuml;rich'), 'El Niño hits São Paulo, Zürich');
+  assert.equal(plain('Black &amp; white &unknown;'), 'Black & white &unknown;');
+});

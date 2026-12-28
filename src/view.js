@@ -27,6 +27,12 @@ export function rows(items) {
 const ASIDE = /^(news wrap|opinion|commentary|editorial|review)\b|^[^:]{3,30}:\s.*\b(video|transcript)\b/i;
 const lead = (items) => [...items].reverse().find((i) => !ASIDE.test(i.t)) ?? items.at(-1);
 
+// Most of the headlines share words with the leading one, so it's surely one event. Only such a story opens the page.
+export function close(items, top) {
+  const rest = items.filter((i) => i.id !== top.id);
+  return rest.length > 0 && rest.filter((i) => overlap(top.k, i.k) >= 0.12).length / rest.length >= 0.6;
+}
+
 export function view(state, outletList, site, removed = []) {
   const outlets = new Map(outletList.map((o) => [o.id, o]));
   const gone = new Set(removed);
@@ -60,6 +66,7 @@ export function view(state, outletList, site, removed = []) {
       id: s.story.id,
       lead: lead(s.lines).id,
       ...(s.tech ? { tech: true } : {}),
+      ...(close(s.lines, lead(s.lines)) ? { close: true } : {}),
       items: s.lines.map(item),
       ...(moved(s.story.items) ? { moved: moved(s.story.items) } : {}),
       near: big.filter((o) => o !== s).map((o) => ({ id: o.story.id, place: [...o.places].find((p) => s.places.has(p)) }))

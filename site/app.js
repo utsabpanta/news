@@ -36,154 +36,194 @@ const store = {
 
 const get = async (f) => { const r = await fetch(f, { cache: 'no-cache' }); if (!r.ok) throw new Error(f); return r.json(); };
 
+const ago = (t, now) => {
+  const m = Math.max(0, Math.round((now - t) / 6e4));
+  return m < 2 ? 'just now' : m < 60 ? `${m} minutes ago` : m < 36 * 60 ? `${s(Math.round(m / 60), 'hour')} ago` : `on ${when(t, now)}`;
+};
+
 async function start() {
   let news;
   try { news = await get('news.json'); } catch {
     $('title').textContent = "The news didn't load";
-    $('sub').textContent = 'Check your connection, then reload the page.';
-    $('fresh').textContent = '';
+    $('fresh').textContent = 'Check your connection, then reload the page.';
     return;
   }
   const now = Date.now();
+  const updated = Date.parse(news.updated);
   document.title = news.name;
   $('name').textContent = news.name;
-  const old = (now - Date.parse(news.updated)) / 36e5;
-  $('fresh').textContent = old > 6 ? `Updates have stopped for now. This is the news as of ${when(Date.parse(news.updated), now)}` : `Updated ${when(Date.parse(news.updated), now)}`;
+  $('fresh').textContent = `${now - updated > DAY ? 'Updates have stopped for now. The last one was' : 'Updated'} ${ago(updated, now)}`;
 
   const look = visit(store.get(), news.updated, now);
   store.set(look);
   const iso = (ms) => new Date(ms).toISOString();
   const choices = [
-    look.mark && { id: 'look', label: 'Since my last look', mark: () => look.mark },
-    { id: 'day', label: 'Past day', mark: () => iso(Date.parse(news.updated) - DAY), byPublished: true },
-    { id: 'three', label: 'Past three days', mark: () => iso(Date.parse(news.updated) - 3 * DAY), byPublished: true },
+    look.mark && { id: 'look', label: `my last look, ${brief(Date.parse(look.mark), now)}`, line: 'You stopped here', mark: look.mark },
+    { id: 'day', label: 'the past day', line: 'The past day starts here', mark: iso(updated - DAY), byPublished: true },
+    { id: 'three', label: 'the past three days', line: 'The past three days start here', mark: iso(updated - 3 * DAY), byPublished: true },
   ].filter(Boolean);
   let pick = choices[0];
   const topics = [{ id: 'all', label: 'All news' }, { id: 'tech', label: 'Tech' }];
   let topic = topics.find((t) => t.id === store.topic()) ?? topics[0];
-  const press = (list, on, choose) => list.map((c) => {
-    const b = el('button', { type: 'button', textContent: c.label, onclick: () => { choose(c); draw(); b.isConnected || document.querySelector(`[data-id="${c.id}"]`)?.focus(); } });
-    b.dataset.id = c.id;
-    b.setAttribute('aria-pressed', String(c === on));
-    return b;
-  });
 
   const draw = () => {
-    const mark = pick.mark();
-    // "Past day" goes by when a headline came out, not by when this page first saw it.
-    const shown = topic.id === 'tech' ? { ...news, stories: news.stories.filter((st) => st.tech), single: news.single.filter((i) => i.tech) } : news;
-    const stories = shown.stories.map((st) => ({ ...st, items: st.items.map((i) => (pick.byPublished ? { ...i, s: i.p } : i)) }));
-    render(shown, stories, mark, pick, now, topic);
-    $('topic').replaceChildren(...press(topics, topic, (t) => { topic = t; store.setTopic(t.id); }));
-    $('since').replaceChildren(...press(choices, pick, (c) => { pick = c; }));
+    // "The past day" goes by when a headline came out, not by when this page first saw it.
+    const timed = (i) => (pick.byPublished ? { ...i, s: i.p } : i);
+    const tech = topic.id === 'tech';
+    render({
+      ...news, now, updated, pick, tech, at: Date.parse(pick.mark), all: news.stories,
+      stories: news.stories.filter((st) => !tech || st.tech).map((st) => ({ ...st, ...split(st.items.map(timed), pick.mark) })),
+      single: news.single.filter((i) => !tech || i.tech).map(timed),
+    });
   };
+  const buttons = topics.map((t) => el('button', { type: 'button', textContent: t.label, onclick() { topic = t; store.setTopic(t.id); press(); draw(); scrollTo({ top: 0 }); } }));
+  const press = () => buttons.forEach((b, n) => b.setAttribute('aria-pressed', String(topics[n] === topic)));
+  press();
+  $('topic').replaceChildren(...buttons);
+  $('since').replaceChildren(...choices.map((c) => el('option', { value: c.id, textContent: c.label })));
+  $('since').onchange = (e) => { pick = choices.find((c) => c.id === e.target.value); draw(); };
+  $('pick').hidden = false;
   draw();
   get('health.json').then((h) => health(h, now)).catch(() => { $('health').textContent = "The running record didn't load."; });
 }
 
-function render(news, stories, mark, pick, now, topic) {
-  const kind = topic.id === 'tech' ? 'tech ' : '';
-  const shaped = stories.map((st) => ({ st, ...split(st.items, mark) }))
-    .sort((a, b) => (b.fresh.length > 0) - (a.fresh.length > 0));
-  const active = shaped.filter((x) => x.fresh.length);
-  const fresh = active.flatMap((x) => x.fresh);
-  const places = new Set(fresh.flatMap(from)).size;
-  const at = Date.parse(mark);
-  const since = pick.id === 'look' ? `since ${when(at, now)}`.replace(/since (\d)/, 'since $1').replace('Yesterday', 'yesterday') : pick.id === 'day' ? 'in the past day' : 'in the past three days';
-  $('title').textContent = active.length ? `${s(active.length, `${kind}story`, `${kind}stories`)} moved ${since}` : `${kind ? 'No tech story' : 'Nothing'} has moved ${since}`;
-  $('sub').textContent = active.length
-    ? `${s(fresh.length, 'new headline')} from ${s(places, 'outlet')}. The line shows where you stopped.`.replace('where you stopped', pick.id === 'look' ? 'where you stopped' : 'where that starts')
-    : "You're caught up. The stories below are how you left them.";
-
-  lanes(shaped.slice(0, 8), at, now, pick);
-  $('stories').replaceChildren(...shaped.map((x) => story(news, x, mark, now, pick)));
-
-  const singles = news.single.map((i) => (pick.byPublished ? { ...i, s: i.p } : i));
-  const list = singles.map((i) => {
-    const li = el('li', { className: isNew(i, mark) ? 'new' : '' }, out(i), el('small', { textContent: `${from(i).map((o) => news.outlets[o]).join(', ')}. ${when(Date.parse(i.p), now)}` }));
-    return li;
-  });
-  const first = 16;
-  list.slice(first).forEach((li) => { li.hidden = true; });
-  $('single').replaceChildren(...list);
-  $('more').hidden = list.length <= first;
-  $('more').onclick = () => { list.forEach((li) => { li.hidden = false; }); $('more').hidden = true; list[first].querySelector('a').focus(); };
-}
-
 const from = (i) => [i.o, ...(i.also ?? []).map((a) => a.o)];
-const out = (i) => el('a', { href: /^https:\/\//.test(i.u) ? i.u : '#', textContent: i.t, rel: 'noopener' });
+const link = (i, props) => el('a', { href: /^https:\/\//.test(i.u) ? i.u : '#', textContent: i.t, rel: 'noopener', ...props });
+const time = (i, now) => el('time', { dateTime: i.p, textContent: brief(Date.parse(i.p), now) });
+const names = (i, news) => from(i).map((o) => news.outlets[o]).join(', ');
+const leadOf = (st) => st.items.find((i) => i.id === st.lead) ?? st.items.at(-1);
+const byTime = (a, b) => a.p.localeCompare(b.p);
 
-function story(news, { st, fresh, seen }, mark, now, pick) {
-  const lead = st.items.find((i) => i.id === st.lead) ?? st.items.at(-1);
-  const all = [...st.items].sort((a, b) => a.p.localeCompare(b.p));
-  const outlets = new Set(st.items.flatMap(from)).size;
-  const left = el('div', {}, el('h2', { textContent: lead.t }));
-  const meta = el('p', { className: 'meta' });
-  if (fresh.length) meta.append(el('strong', { textContent: `${fresh.length} new. ` }));
-  const first = `${news.outlets[all[0].o]}`;
-  meta.append(outlets === 1 ? `Only ${first} has this so far.` : `${s(outlets, 'outlet')}. ${first} was first here, ${when(Date.parse(all[0].p), now).replace(/^Yesterday/, 'yesterday')}.`);
-  if (st.tech) meta.append(el('span', { className: 'tag', textContent: 'Tech' }));
-  left.append(meta);
-  if (st.moved) {
-    left.append(el('p', { className: 'count' }, 'In the headlines: ', el('del', { textContent: st.moved.from.toLocaleString() }), ` now ${st.moved.to.toLocaleString()} ${st.moved.unit}`));
-  }
-  const near = (st.near ?? []).map((n) => news.stories.find((o) => o.id === n.id)).filter(Boolean);
-  if (near.length) {
-    const place = st.near[0].place;
-    left.append(el('p', { className: 'near' }, `Also about ${place[0].toUpperCase()}${place.slice(1)}`, ...near.map((o) => el('a', { href: `#s-${o.id}`, textContent: (o.items.find((i) => i.id === o.lead) ?? o.items[0]).t }))));
-  }
+function render(news) {
+  const { stories, now, pick, tech } = news;
+  const active = stories.filter((st) => st.fresh.length);
+  const still = stories.filter((st) => !st.fresh.length);
+  // Open on a big story that you were already following, since that's where the line means the most.
+  const first = active.find((st) => st.close && st.seen.length > 1) ?? active.find((st) => st.close) ?? active[0];
+  const rest = active.filter((st) => st !== first);
+  const kind = tech ? 'tech ' : '';
 
-  const row = (i, isFresh) => el('li', { className: isFresh ? 'new' : '' },
-    el('time', { dateTime: i.p, textContent: brief(Date.parse(i.p), now) }),
-    el('div', {}, out(i), el('small', { textContent: from(i).map((o) => news.outlets[o]).join(', ') + (i.was ? `. Reworded from: ${i.was}` : '') })));
-  const list = el('ol', { className: 'time' }, ...fresh.map((i) => row(i, true)));
-  if (fresh.length && seen.length) list.append(el('li', { className: 'stop' }, el('span', { textContent: pick.id === 'look' ? 'You stopped here' : 'Before that' })));
-  const older = seen.map((i) => row(i, false));
-  const keep = fresh.length ? 2 : 3;
-  list.append(...older);
-  const right = el('div', {}, list);
-  if (older.length > keep + 1) {
-    older.slice(keep).forEach((li) => { li.hidden = true; li.style.display = 'none'; });
-    right.append(el('button', { type: 'button', textContent: `Show ${older.length - keep} earlier`, onclick(e) { older.forEach((li) => { li.hidden = false; li.style.display = ''; }); e.target.remove(); older[keep].querySelector('a').focus(); } }));
-  }
-  return el('article', { className: 'story', id: `s-${st.id}` }, left, right);
+  $('title').textContent = active.length
+    ? `${s(active.length, `${kind}story`, `${kind}stories`)} ${active.length === 1 ? 'has' : 'have'} something new`
+    : `Nothing new${tech ? ' in tech' : ''} yet`;
+  $('lead').replaceChildren(...(first ? lead(first, news) : [el('h2', { textContent: "You're caught up" })]));
+  $('thread').replaceChildren(...(first ? thread(first, news) : []));
+
+  $('more').hidden = !rest.length;
+  $('key').replaceChildren(el('i', { className: 'new' }), 'is a new headline, ', el('i'), 'is an earlier one, and ', el('s'), pick.id === 'look' ? 'is where you stopped.' : `is ${pick.id === 'day' ? 'a day' : 'three days'} before the last update.`);
+  $('stories').replaceChildren(...rest.map((st) => card(st, news)));
+
+  $('same').hidden = !still.length;
+  $('same-h').textContent = active.length ? "You're caught up" : 'The stories so far';
+  $('same-note').textContent = !active.length ? 'Open one to see how it went.' : `Nothing new in ${still.length === 1 ? 'this story' : `these ${still.length} stories`} ${pick.id === 'look' ? 'since your last look' : `in ${pick.label}`}. Open one to see how it went.`;
+  some($('old'), $('old-more'), still.map((st) => row(st, news)), 8, 'stories');
+
+  some($('single'), $('single-more'), news.single.map((i) => el('li', {}, isNew(i, pick.mark) && el('mark', { textContent: 'New' }), link(i), el('small', { textContent: `${names(i, news)}, ${brief(Date.parse(i.p), now)}` }))), 12, 'reports');
 }
 
-function lanes(rows, at, now, pick) {
-  const box = $('lanes');
-  if (!rows.length) { box.replaceChildren(); return; }
-  const times = rows.flatMap((r) => r.st.items.map((i) => Date.parse(i.p)));
-  const end = Math.max(...times);
-  const from = Math.max(Math.min(...times, at), end - 5 * DAY);
-  const pad = (end - from) * 0.03 || 1;
-  const x = (t) => ((t - from + pad) / (end - from + 2 * pad)) * 100;
-  const list = rows.map(({ st, fresh, seen }, n) => {
-    const lead = st.items.find((i) => i.id === st.lead) ?? st.items[0];
-    const track = el('span', { className: 'track' }, at > from && Object.assign(el('s'), { style: `left:${x(at)}%` }),
-      ...[...seen.map((i) => [i, false]), ...fresh.map((i) => [i, true])].filter(([i]) => Date.parse(i.p) >= from).map(([i, f], k) => {
-        const dot = el('i', { className: f ? 'new' : '', title: i.t });
-        dot.style.left = `${x(Date.parse(i.p))}%`;
-        dot.style.setProperty('--d', `${n * 40 + k * 15}ms`);
-        return dot;
-      }));
-    const a = el('a', { className: 'lane', href: `#s-${st.id}` }, el('b', { textContent: lead.t }), track);
-    a.setAttribute('aria-label', `${lead.t}: ${fresh.length} new, ${seen.length} earlier`);
-    return a;
+// Shows the first few, and a button for the rest.
+function some(box, button, list, count, what) {
+  const hide = list.slice(count);
+  hide.forEach((n) => { n.hidden = true; });
+  box.replaceChildren(...list);
+  button.hidden = !hide.length;
+  button.textContent = `Show ${hide.length} more ${what}`;
+  button.onclick = () => { hide.forEach((n) => { n.hidden = false; }); button.hidden = true; hide[0].querySelector('a, summary').focus(); };
+}
+
+function tags(st) {
+  const outlets = new Set(st.items.flatMap(from)).size;
+  return el('p', { className: 'tags' }, st.fresh.length > 0 && el('mark', { textContent: `${st.fresh.length} new` }), el('span', { textContent: outlets === 1 ? 'One outlet so far' : `${outlets} outlets` }), st.tech && el('span', { textContent: 'Tech' }));
+}
+const by = (i, news) => el('p', { className: 'by', textContent: `${names(i, news)}, ${brief(Date.parse(i.p), news.now)}` });
+const count = (st) => st.moved && el('p', { className: 'count' }, 'In the headlines: ', el('del', { textContent: st.moved.from.toLocaleString() }), ` now ${st.moved.to.toLocaleString()} ${st.moved.unit}`);
+
+function lead(st, news) {
+  const top = leadOf(st);
+  return [tags(st), el('h2', { id: `s-${st.id}` }, link(top)), by(top, news), count(st)].filter(Boolean);
+}
+
+// Two earlier headlines, the line, then what's new, left to right. On a phone it runs down the page.
+function thread(st, news) {
+  const top = leadOf(st);
+  const seen = [...st.seen].sort(byTime);
+  const fresh = [...st.fresh].sort(byTime);
+  const late = fresh.filter((i) => i.id !== top.id).slice(-2);
+  const shown = fresh.filter((i) => i.id === top.id || late.includes(i));
+  const node = (i, className) => el('li', { className }, time(i, news.now), i.id === top.id ? 'The headline above' : link(i), el('small', { textContent: names(i, news) }));
+  const list = el('ol', { className: 'thread' }, ...seen.slice(-2).map((i) => node(i, '')),
+    seen.length > 0 && el('li', { className: 'stop' }, el('time', { textContent: brief(news.at, news.now) }), news.pick.line), ...shown.map((i) => node(i, 'new')));
+  const left = st.items.length - Math.min(2, seen.length) - shown.length;
+  return [st.items.length > 1 && list, (left > 0 || st.near?.length > 0) && every(st, news, `All ${st.items.length} headlines in this story`)].filter(Boolean);
+}
+
+// The whole story, newest first.
+function every(st, news, label, list = [...st.items].sort(byTime).reverse()) {
+  const isFresh = new Set(st.fresh.map((i) => i.id));
+  const items = list.map((i) => {
+    const t = time(i, news.now);
+    if (isFresh.has(i.id)) t.append(el('mark', { textContent: 'New' }));
+    return el('li', {}, t, link(i), el('small', { textContent: names(i, news) + (i.was ? `. Reworded from: ${i.was}` : '') }));
   });
-  const ticks = [];
-  for (let t = midnight(from) + DAY; t < end; t += DAY) if (x(t) < 88 && x(t) > 4) ticks.push(Object.assign(el('span', { textContent: Math.abs(t - end) < 7 * DAY ? short.format(t) : date.format(t) }), { style: `left:${x(t)}%` }));
-  box.replaceChildren(...list,
-    el('div', { className: 'axis', ariaHidden: 'true' }, el('span'), el('div', {}, ...ticks)),
-    el('p', { className: 'key' }, el('span', {}, el('i', { className: 'new' }), 'New headline'), el('span', {}, el('i'), 'Earlier headline'), at > from && el('span', {}, el('s'), pick.id === 'look' ? 'Where you stopped' : 'Where this starts')));
+  return el('details', {}, el('summary', {}, el('span', { textContent: label })), el('ol', { className: 'all' }, ...items), near(st, news));
+}
+
+function near(st, news) {
+  const list = (st.near ?? []).map((n) => news.all.find((o) => o.id === n.id)).filter((o) => o && (!news.tech || o.tech));
+  if (!list.length) return null;
+  const place = st.near[0].place;
+  return el('p', { className: 'near' }, `Also about ${place[0].toUpperCase()}${place.slice(1)}`, ...list.map((o) => el('a', { href: `#s-${o.id}`, textContent: leadOf(o).t, onclick: () => open(o.id) })));
+}
+
+// A linked story can sit in the hidden part of the list, or be closed.
+function open(id) {
+  const box = $(`s-${id}`);
+  if (!box) return;
+  if (box.hidden) $('old-more').onclick();
+  if (box.tagName === 'DETAILS') box.open = true;
+}
+
+function card(st, news) {
+  const top = leadOf(st);
+  const also = [...st.fresh].sort(byTime).reverse().filter((i) => i.id !== top.id);
+  const past = [...st.seen].filter((i) => i.id !== top.id).sort(byTime).reverse();
+  return el('article', { className: 'card', id: `s-${st.id}` }, tags(st), el('h3', {}, link(top)), by(top, news), count(st), strip(st, news),
+    also.length > 0 && el('ul', { className: 'also' }, ...also.slice(0, 2).map((i) => el('li', {}, el('mark', { textContent: 'New' }), ' ', link(i), el('small', { textContent: `${names(i, news)}, ${brief(Date.parse(i.p), news.now)}` })))),
+    (past.length > 0 || also.length > 2) && every(st, news, also.length > 2 ? `All ${st.items.length} headlines` : s(past.length, 'earlier headline'), also.length > 2 ? undefined : past));
+}
+
+function row(st, news) {
+  const outlets = new Set(st.items.flatMap(from)).size;
+  const box = every(st, news, '');
+  box.className = 'old';
+  box.id = `s-${st.id}`;
+  box.querySelector('summary').replaceChildren(el('span', { className: 't', textContent: leadOf(st).t }), el('span', { className: 'last', textContent: `${brief(Date.parse([...st.items].sort(byTime).at(-1).p), news.now)}, ${s(outlets, 'outlet')}` }), strip(st, news));
+  return box;
+}
+
+// Every strip covers the same days, so stories can be compared.
+function strip(st, news) {
+  const start = Math.min(news.updated - 6 * DAY, news.at - DAY / 2);
+  const x = (t) => `${(1 + 98 * Math.min(1, (t - start) / (news.updated - start))).toFixed(1)}%`;
+  const put = (n, t) => { n.style.left = x(t); return n; };
+  const dots = [...st.seen.map((i) => [i, '']), ...st.fresh.map((i) => [i, 'new'])].filter(([i]) => Date.parse(i.p) > start);
+  return el('span', { className: 'strip', ariaHidden: 'true' }, put(el('s'), news.at), ...dots.map(([i, className]) => put(el('i', { className }), Date.parse(i.p))));
 }
 
 function health(h, now) {
-  const top = Math.max(1, ...h.runs.map((r) => r.fresh));
-  const bars = el('div', { className: 'bars', role: 'img' }, ...h.runs.map((r) => { const i = el('i', { title: `${when(Date.parse(r.at), now)}: ${s(r.fresh, 'new headline')}` }); i.style.height = `${(r.fresh / top) * 100}%`; return i; }));
-  bars.setAttribute('aria-label', `New headlines in each of the last ${h.runs.length} updates, at most ${top}`);
+  // The gaps show how steady the updates are.
+  const end = Date.parse(h.updated);
+  const start = Math.max(end - 3 * DAY, Math.min(end - DAY, Date.parse(h.runs[0]?.at)));
+  const runs = h.runs.filter((r) => Date.parse(r.at) >= start);
+  const line = el('div', { className: 'runs', role: 'img' }, ...runs.map((r) => {
+    const i = el('i', { title: `${when(Date.parse(r.at), now)}: ${s(r.fresh, 'new headline')}` });
+    i.style.left = `${1 + (98 * (Date.parse(r.at) - start)) / (end - start || 1)}%`;
+    return i;
+  }));
+  line.setAttribute('aria-label', `${s(runs.length, 'update')} since ${when(start, now)}`);
   const last = h.runs.at(-1);
-  const facts = [['Last update', when(Date.parse(h.updated), now)], ['Outlets read', last ? `${last.read} of ${last.of}` : 'none'], ['Updates in the past day', h.day.runs], ['New headlines in the past day', h.day.fresh.toLocaleString()], ['Headlines reworded in the past day', h.day.reworded.toLocaleString()]];
-  $('health').replaceChildren(el('p', { className: 'note', textContent: `New headlines in each of the last ${s(h.runs.length, 'update')}` }), bars, el('dl', {}, ...facts.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: String(v) })])));
+  const facts = [['Last update', when(end, now)], ['Outlets read', last ? `${last.read} of ${last.of}` : 'none'], ['Updates in the past day', h.day.runs], ['New headlines in the past day', h.day.fresh.toLocaleString()], ['Headlines reworded in the past day', h.day.reworded.toLocaleString()]];
+  $('health').replaceChildren(el('p', { className: 'note', textContent: 'Each mark is one update. Wide gaps mean GitHub started the job late.' }), line, el('p', {}, el('span', { textContent: brief(start, now) }), el('span', { textContent: brief(end, now) })), el('dl', {}, ...facts.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: String(v) })])));
   const words = { fine: 'Working', quiet: 'Nothing new this week', trouble: 'Having trouble', 'never read': 'Not read yet' };
   $('outlets').replaceChildren(...h.outlets.map((o) => el('tr', {}, el('td', { textContent: o.name }), el('td', { textContent: words[o.state] ?? o.state }), el('td', {}, el('a', { href: o.source, textContent: o.rule, rel: 'noopener' })), el('td', { textContent: o.rated ?? '' }))));
 }

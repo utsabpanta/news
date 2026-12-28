@@ -11,7 +11,9 @@ export function visit(saved, updated, now) {
 }
 const later = (a, b) => (Date.parse(a) > Date.parse(b) ? a : b);
 
-export const isNew = (item, mark) => mark !== null && Date.parse(item.s) > Date.parse(mark);
+// A headline can reach this page late. One that came out more than a day before the line isn't news any more.
+const LATE = 24 * 3600e3;
+export const isNew = (item, mark) => mark !== null && Date.parse(item.s) > Date.parse(mark) && !(Date.parse(item.p) < Date.parse(mark) - LATE);
 
 /** Newest first, split at the line. */
 export function split(items, mark) {

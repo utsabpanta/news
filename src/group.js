@@ -1,7 +1,7 @@
 // Puts headlines into stories by the words they share. Rare words count for more.
 import { createHash } from 'node:crypto';
 import { SKIP } from './feed.js';
-import { EVERYDAY, PLACE_NAMES, names, pairs, states, words } from './text.js';
+import { EVERYDAY, PLACE_NAMES, names, pairs, plain, states, words } from './text.js';
 
 export const RULES = {
   join: 0.16,        // how alike a headline and a story must be
@@ -23,7 +23,7 @@ const HOUR = 3600e3;
 export const idOf = (s) => createHash('sha256').update(s).digest('hex').slice(0, 10);
 
 // Raise this when the rules change, and the next run sorts everything again.
-export const VERSION = 3;
+export const VERSION = 4;
 export const empty = () => ({ version: VERSION, updated: null, docs: 0, df: {}, stories: [], outlets: {}, runs: [] });
 
 const weight = (state, w) => Math.log((state.docs + 60) / ((state.df[w] ?? 0) + 1));
@@ -118,7 +118,7 @@ export function resort(state, outlets, rules = RULES) {
   const old = state.stories.flatMap((st) => st.items).filter((i) => !SKIP.test(i.t)).sort((a, b) => a.s.localeCompare(b.s) || a.p.localeCompare(b.p));
   Object.assign(state, { version: VERSION, stories: [], docs: 0, df: {} });
   const now = new Date(state.updated);
-  add(state, old.map((i) => ({ outlet: i.o, title: i.t, url: i.u, published: i.p, summary: (i.x ?? []).join(' '), home: homes.get(i.o), ...(i.tech ? { tech: true } : {}) })), now, { ...rules, oldest: rules.keepDays });
+  add(state, old.map((i) => ({ outlet: i.o, title: plain(i.t), url: i.u, published: i.p, summary: (i.x ?? []).join(' '), home: homes.get(i.o), ...(i.tech ? { tech: true } : {}) })), now, { ...rules, oldest: rules.keepDays });
   const was = new Map(old.map((i) => [i.u, i]));
   for (const st of state.stories) for (const i of st.items) { i.s = was.get(i.u).s; if (was.get(i.u).was) i.was = was.get(i.u).was; }
 }

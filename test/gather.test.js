@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { add, empty } from '../src/group.js';
 import { gather } from '../src/gather.js';
 import { report } from '../src/report.js';
-import { health, rows, view } from '../src/view.js';
+import { close, health, rows, view } from '../src/view.js';
 
 const outlets = [
   { id: 'a', name: 'A News', hosts: ['a.example'], feeds: ['https://a.example/f'], rule: '', source: '' },
@@ -136,4 +136,11 @@ test('one report in two outlets is one line, unless the numbers differ', () => {
   const war = 'russia strike kill injure ukraine christmas';
   assert.equal(rows([it('a', 'Russian strikes kill 2 in Ukraine', war), it('b', 'Russian strikes kill 2 across Ukraine', war)]).length, 1);
   assert.equal(rows([it('a', 'Russian strikes kill 2 in Ukraine', war), it('b', 'Russian strikes kill at least 5 in Ukraine', war)]).length, 2);
+});
+
+test('only a story whose headlines match well can open the page', () => {
+  const top = { id: 'a', k: ['ebola', 'congo', 'toll', 'case'] };
+  assert.equal(close([top, { id: 'b', k: ['ebola', 'congo', 'toll'] }], top), true);
+  assert.equal(close([top, { id: 'b', k: ['congo', 'party', 'city', 'music', 'food', 'dance'] }, { id: 'c', k: ['bridge', 'vote'] }], top), false);
+  assert.equal(close([top], top), false);
 });
